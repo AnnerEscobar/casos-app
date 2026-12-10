@@ -112,7 +112,7 @@
       <mat-accordion>
       @for (item of menuItems; track $index) {
 
-        <!-- Colapsado: solo icono, navega al primer hijo sin expandir -->
+        <!-- Colapsado: abre el grupo o navega a la acción directa -->
         <a *ngIf="collapsed" class="icon-only-item"
            [routerLink]="item.path ?? null"
            (click)="abrirGrupo(item)"
@@ -137,8 +137,7 @@
           </mat-expansion-panel-header>
 
           <ng-container *ngFor="let sub of item.children">
-            <a mat-list-item [routerLink]="sub.path" routerLinkActive="active-link" class="submenu-link">
-              <mat-icon class="submenu-icon">chevron_right</mat-icon>
+            <a [routerLink]="sub.path" routerLinkActive="active-link" class="submenu-link">
               <span class="submenu-text">
                 {{ sub.title }}
                <span *ngIf="sub.badge" class="badge">{{ sub.badge }}</span>

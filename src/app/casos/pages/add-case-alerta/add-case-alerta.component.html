@@ -91,12 +91,12 @@
     </div>
 
     <!-- Lugar de desaparición -->
-    <div class="section-card" formGroupName="direccion">
+    <div class="section-card">
       <div class="section-header">
         <mat-icon class="section-icon">location_on</mat-icon>
         <span class="section-title">Lugar de desaparición</span>
       </div>
-      <div class="fields-grid-3">
+      <div class="fields-grid-3" formGroupName="direccion">
         <mat-form-field appearance="outline" class="w-full">
           <mat-label>Departamento</mat-label>
           <input matInput placeholder="Departamento" formControlName="departamento">

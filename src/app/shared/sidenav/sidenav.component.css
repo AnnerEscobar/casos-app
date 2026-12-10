@@ -66,6 +66,8 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: 8px 0;
+  --menu-font-size: 14px;
+  --menu-font-weight: 500;
 }
 
 .sidenav-nav mat-nav-list {
@@ -116,12 +118,15 @@
   background: #e8f0fe !important;
 }
 
-::ng-deep .sidenav-nav .mat-panel-title {
+::ng-deep .sidenav-nav .mat-expansion-panel-header-title {
   display: flex !important;
   align-items: center !important;
   gap: 10px !important;
-  font-size: 13.5px !important;
-  font-weight: 500 !important;
+  font-family: inherit;
+  font-size: var(--menu-font-size) !important;
+  font-weight: var(--menu-font-weight) !important;
+  line-height: 20px;
+  letter-spacing: normal;
   color: #333 !important;
 }
 
@@ -141,8 +146,10 @@
   padding: 0 12px;
   border-radius: 8px;
   color: #333;
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: var(--menu-font-size);
+  font-weight: var(--menu-font-weight);
+  line-height: 20px;
+  letter-spacing: normal;
   text-decoration: none;
 }
 .nav-link:hover, .nav-link.active-link {
@@ -158,6 +165,12 @@
 .submenu-link {
   display: flex !important;
   align-items: center !important;
+  box-sizing: border-box;
+  color: #444;
+  font-size: var(--menu-font-size);
+  font-weight: var(--menu-font-weight);
+  line-height: 20px;
+  letter-spacing: normal;
   padding: 0 8px 0 16px !important;
   height: 40px !important;
   border-radius: 8px !important;
@@ -175,22 +188,18 @@
   color: #1976d2 !important;
 }
 
-.submenu-icon {
-  font-size: 16px !important;
-  width: 16px !important;
-  height: 16px !important;
-  color: #aaa;
-  margin-right: 8px;
-  flex-shrink: 0;
-}
-
 .submenu-text {
-  font-size: 13px;
+  font-size: inherit;
+  font-weight: inherit;
   color: #444;
   display: flex;
   align-items: center;
   gap: 6px;
 }
+
+:host-context(.dark-theme) .nav-link { color: #e2e8f0; }
+:host-context(.dark-theme) .nav-link:hover,
+:host-context(.dark-theme) .nav-link.active-link { background: #172554; color: #60a5fa; }
 
 .active-link .submenu-text { color: #1976d2; }
 
@@ -325,12 +334,7 @@
   color: #e2e8f0;
 }
 
-:host-context(.dark-theme) .submenu-icon {
-  color: #94a3b8;
-}
-
-:host-context(.dark-theme) .active-link .submenu-text,
-:host-context(.dark-theme) .active-link .submenu-icon {
+:host-context(.dark-theme) .active-link .submenu-text {
   color: #60a5fa;
 }
 
