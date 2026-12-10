@@ -8,7 +8,9 @@ import { NgApexchartsModule, ChartComponent } from 'ng-apexcharts';
 import { finalize, forkJoin } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { DashboardService } from './dashboard.service';
+import { TuristasService } from '../../turistas/turistas.service';
+import { ExpedienteTurista } from '../../turistas/turistas.models';
+import { Conteo, fechaDashboard, resumenTuristas } from './turistas-estadisticas';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatOptionModule } from '@angular/material/core';
@@ -22,6 +24,8 @@ const C = {
   alerta:      '#1976D2',
   maltrato:    '#D81B60',
   conflicto:   '#7E57C2',
+  turistas:    '#00897B',
+  investigacion: '#64748B',
   informado:   '#42A5F5',
   concluido:   '#43A047',
   remitido:    '#FFB300',
@@ -44,6 +48,8 @@ const C = {
 export default class EstadisticsComponent implements OnInit, OnDestroy {
 
   isLoading = false;
+  loadError = '';
+  rankingsTuristas: Array<{ key: string; titulo: string; nota: string; opciones: any; vacio: boolean }> = [];
   sessionRemainingLabel = '--:--';
   sessionWarning = false;
   private sessionTimerId: ReturnType<typeof setInterval> | null = null;
@@ -51,9 +57,7 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
   @ViewChild('barChart')      barChart!:      ChartComponent;
   @ViewChild('stackedChart')  stackedChart!:  ChartComponent;
   @ViewChild('radialChart')   radialChart!:   ChartComponent;
-  @ViewChild('hBarChart')     hBarChart!:     ChartComponent;
   @ViewChild('monthlyTotalChart') monthlyTotalChart!: ChartComponent;
-  @ViewChild('areaChart')     areaChart!:     ChartComponent;
   @ViewChild('donutChart')    donutChart!:    ChartComponent;
   @ViewChild('forecastChart') forecastChart!: ChartComponent;
 
@@ -62,12 +66,13 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
   yearsDisponibles: YearOption[] = ['all'];
 
   exps: Array<{
-    key: 'alerta' | 'maltrato' | 'conflicto' | 'remitidas' | 'activas' | 'inactivas';
+    key: 'alerta' | 'maltrato' | 'conflicto' | 'turistas' | 'remitidas' | 'activas' | 'inactivas';
     tag: string; amount: number; icon: string;
   }> = [
     { key: 'alerta',     tag: 'Alerta Alba-Keneth',   amount: 0, icon: 'notifications_active' },
     { key: 'maltrato',   tag: 'Casos de Maltrato',    amount: 0, icon: 'volunteer_activism'   },
     { key: 'conflicto',  tag: 'Casos de Conflicto',   amount: 0, icon: 'gavel'                },
+    { key: 'turistas', tag: 'Casos de Turistas', amount: 0, icon: 'flight' },
     { key: 'remitidas',  tag: 'Alertas Remitidas',    amount: 0, icon: 'outgoing_mail'        },
     { key: 'activas',    tag: 'Alertas Activas',      amount: 0, icon: 'task_alt'             },
     { key: 'inactivas',  tag: 'Alertas Inactivas',    amount: 0, icon: 'remove_circle'        },
@@ -78,16 +83,14 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
   donutChartOptions:    any;
   stackedChartOptions:  any;
   monthlyTotalChartOptions: any;
-  areaChartOptions:     any;
   radialChartOptions:   any;
-  hBarChartOptions:     any;
   forecastChartOptions: any;
 
   constructor(
     private alertaService:   AlertaService,
     private maltratoService: MaltratoService,
     private conflictoService: ConflictoService,
-    private dashboardService: DashboardService,
+    private turistasService: TuristasService,
     private authService: AuthService,
   ) { this.initCharts(); }
 
@@ -113,11 +116,11 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
     // 1. Barras totales por tipo
     this.barChartOptions = {
       ...baseBar,
-      series: [{ name: 'Casos', data: [0, 0, 0] }],
-      colors: [C.alerta, C.maltrato, C.conflicto],
+      series: [{ name: 'Casos', data: [0, 0, 0, 0] }],
+      colors: [C.alerta, C.maltrato, C.conflicto, C.turistas],
       plotOptions: { bar: { distributed: true, horizontal: false, columnWidth: '45%', borderRadius: 6, borderRadiusApplication: 'end', dataLabels: { position: 'top' } } },
       dataLabels: { enabled: true, formatter: (v: number) => `${v}`, offsetY: -14, style: { fontSize: '12px', colors: ['#555'] } },
-      xaxis: { categories: ['Alertas', 'Maltratos', 'Conflictos'] },
+      xaxis: { categories: ['Alertas', 'Maltratos', 'Conflictos', 'Turistas'] },
       yaxis: { min: 0, tickAmount: 5 },
       legend: { show: false },
       title: { text: 'Total por tipo de caso', style: { fontSize: '13px', fontWeight: '600' } },
@@ -141,14 +144,15 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
     this.stackedChartOptions = {
       ...baseBar,
       series: [
-        { name: 'Informado',   data: [0, 0, 0] },
-        { name: 'Concluido',   data: [0, 0, 0] },
-        { name: 'Remitido',    data: [0, 0, 0] },
-        { name: 'Desestimado', data: [0, 0, 0] },
+        { name: 'En investigación', data: [0, 0, 0, 0] },
+        { name: 'Informado', data: [0, 0, 0, 0] },
+        { name: 'Concluido',   data: [0, 0, 0, 0] },
+        { name: 'Remitido',    data: [0, 0, 0, 0] },
+        { name: 'Desestimado', data: [0, 0, 0, 0] },
       ],
       chart: { type: 'bar', height: 300, stacked: true, toolbar: { show: false }, redrawOnParentResize: true },
-      colors: [C.informado, C.concluido, C.remitido, C.desestimado],
-      xaxis: { categories: ['Alertas', 'Maltratos', 'Conflictos'] },
+      colors: [C.investigacion, C.informado, C.concluido, C.remitido, C.desestimado],
+      xaxis: { categories: ['Alertas', 'Maltratos', 'Conflictos', 'Turistas'] },
       yaxis: { min: 0, tickAmount: 5 },
       legend: { position: 'top', horizontalAlign: 'right', fontSize: '12px' },
       fill: { opacity: 1 },
@@ -162,8 +166,9 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
         { name: 'Alerta', data: new Array(12).fill(0) },
         { name: 'Maltrato', data: new Array(12).fill(0) },
         { name: 'Conflicto', data: new Array(12).fill(0) },
+        { name: 'Turistas', data: new Array(12).fill(0) },
       ],
-      colors: [C.alerta, C.maltrato, C.conflicto],
+      colors: [C.alerta, C.maltrato, C.conflicto, C.turistas],
       plotOptions: { bar: { horizontal: false, columnWidth: '70%', borderRadius: 4, borderRadiusApplication: 'end' } },
       dataLabels: { enabled: false },
       xaxis: { categories: ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'] },
@@ -172,31 +177,12 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
       title: { text: 'Cantidad de casos por mes y tipo', style: { fontSize: '13px', fontWeight: '600' } },
     };
 
-    this.areaChartOptions = {
-      series: [
-        { name: 'Alerta',    data: new Array(12).fill(0) },
-        { name: 'Maltrato',  data: new Array(12).fill(0) },
-        { name: 'Conflicto', data: new Array(12).fill(0) },
-      ],
-      chart: { type: 'area', height: 300, toolbar: { show: false }, redrawOnParentResize: true },
-      colors: [C.alerta, C.maltrato, C.conflicto],
-      dataLabels: { enabled: false },
-      stroke: { curve: 'smooth', width: 2 },
-      fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 90, 100] } },
-      xaxis: { categories: ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'] },
-      yaxis: { min: 0, tickAmount: 5 },
-      legend: { position: 'top', horizontalAlign: 'right', fontSize: '12px' },
-      grid: { borderColor: C.grid, strokeDashArray: 2 },
-      title: { text: 'Tendencia mensual de casos', style: { fontSize: '13px', fontWeight: '600' } },
-      tooltip: { y: { formatter: (v: number) => `${v} casos` } },
-    };
-
     // 5. Radial bar — tasa de resolución
     this.radialChartOptions = {
-      series: [0, 0, 0],
+      series: [0, 0, 0, 0],
       chart: { type: 'radialBar', height: 300, redrawOnParentResize: true },
-      labels: ['Alertas', 'Maltratos', 'Conflictos'],
-      colors: [C.alerta, C.maltrato, C.conflicto],
+      labels: ['Alertas', 'Maltratos', 'Conflictos', 'Turistas'],
+      colors: [C.alerta, C.maltrato, C.conflicto, C.turistas],
       plotOptions: {
         radialBar: {
           startAngle: -135,
@@ -226,6 +212,7 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
         { name: 'Alerta',    data: new Array(14).fill(0) },
         { name: 'Maltrato',  data: new Array(14).fill(0) },
         { name: 'Conflicto', data: new Array(14).fill(0) },
+        { name: 'Turistas', data: new Array(14).fill(0) },
       ],
       chart: {
         type: 'line',
@@ -235,8 +222,8 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
         animations: { enabled: true, easing: 'easeinout', speed: 600 },
       },
       forecastDataPoints: { count: 2, fillOpacity: 0.5, strokeWidth: 2, dashArray: 6 },
-      colors: [C.alerta, C.maltrato, C.conflicto],
-      stroke: { curve: 'smooth', width: [2, 2, 2], dashArray: [0, 0, 0] },
+      colors: [C.alerta, C.maltrato, C.conflicto, C.turistas],
+      stroke: { curve: 'smooth', width: [2, 2, 2, 2], dashArray: [0, 0, 0, 0] },
       markers: { size: 4, strokeWidth: 0, hover: { size: 6 } },
       fill: { type: 'solid', opacity: 1 },
       xaxis: { categories: [], tooltip: { enabled: false } },
@@ -260,37 +247,23 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
       }
     };
 
-    // 7. Horizontal bar — personas involucradas
-    this.hBarChartOptions = {
-      series: [
-        { name: 'Víctimas',              data: [0, 0, 0] },
-        { name: 'Sindicados/Infractores', data: [0, 0, 0] },
-      ],
-      chart: { type: 'bar', height: 300, toolbar: { show: false }, redrawOnParentResize: true },
-      colors: [C.victimas, C.infractores],
-      plotOptions: { bar: { horizontal: true, borderRadius: 4, dataLabels: { position: 'top' } } },
-      dataLabels: { enabled: true, offsetX: 20, style: { fontSize: '11px', colors: ['#555'] } },
-      xaxis: { categories: ['Alertas', 'Maltratos', 'Conflictos'] },
-      legend: { position: 'top', horizontalAlign: 'right', fontSize: '12px' },
-      grid: { borderColor: C.grid, strokeDashArray: 2 },
-      title: { text: 'Personas involucradas por tipo', style: { fontSize: '13px', fontWeight: '600' } },
-      tooltip: { y: { formatter: (v: number) => `${v} personas` } },
-    };
   }
 
   // ── Carga de datos ────────────────────────────────────────────────────────
   cargarDatos(): void {
     this.isLoading = true;
+    this.loadError = '';
     forkJoin({
       alertas:   this.alertaService.getAlertas(),
       maltratos: this.maltratoService.getMaltratos(),
       conflictos: this.conflictoService.getConflictos(),
+      turistas: this.turistasService.listar(),
     }).pipe(finalize(() => this.isLoading = false))
-    .subscribe(({ alertas, maltratos, conflictos }) => {
+    .subscribe({ next: ({ alertas, maltratos, conflictos, turistas }) => {
 
       // Años disponibles
       const allYears = new Set<number>();
-      [...alertas, ...maltratos, ...conflictos].forEach(i => {
+      [...alertas, ...maltratos, ...conflictos, ...turistas].forEach(i => {
         const y = this.getYear(i);
         if (y !== null) allYears.add(y);
       });
@@ -300,11 +273,11 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
       const filtra = <T>(arr: T[]) =>
         this.selectedYear === 'all' ? arr : arr.filter(i => this.getYear(i) === this.selectedYear);
 
-      this.actualizarTodo(filtra(alertas), filtra(maltratos), filtra(conflictos));
-    });
+      this.actualizarTodo(filtra(alertas), filtra(maltratos), filtra(conflictos), filtra(turistas));
+    }, error: () => { this.loadError = 'No se pudieron cargar las estadísticas. Intenta nuevamente.'; } });
   }
 
-  private actualizarTodo(alertas: any[], maltratos: any[], conflictos: any[]) {
+  private actualizarTodo(alertas: any[], maltratos: any[], conflictos: any[], turistas: ExpedienteTurista[]) {
     const aInf  = alertas.filter(a => a.estadoInvestigacion === 'Informado').length;
     const aRem  = alertas.filter(a => a.estadoInvestigacion === 'Remitido').length;
     const aCon  = alertas.filter(a => a.estadoInvestigacion === 'Concluido').length;
@@ -318,6 +291,7 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
       alerta:    alertas.length,
       maltrato:  maltratos.length,
       conflicto: conflictos.length,
+      turistas: turistas.length,
       remitidas: aRem,
       activas:   aInf,
       inactivas: aCon + aRem,
@@ -329,7 +303,7 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
     // 1. Barras por tipo
     this.barChartOptions = {
       ...this.barChartOptions,
-      series: [{ name: 'Casos', data: [alertas.length, maltratos.length, conflictos.length] }],
+      series: [{ name: 'Casos', data: [alertas.length, maltratos.length, conflictos.length, turistas.length] }],
       title: { text: `Total por tipo — ${periodo}`, style: { fontSize: '13px', fontWeight: '600' } },
     };
     this.barChart?.updateOptions(this.barChartOptions);
@@ -346,23 +320,23 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
     this.stackedChartOptions = {
       ...this.stackedChartOptions,
       series: [
-        { name: 'Informado',   data: [aInf, mInf, cInf] },
-        { name: 'Concluido',   data: [aCon, 0, cCon]    },
-        { name: 'Remitido',    data: [aRem, 0, 0]        },
-        { name: 'Desestimado', data: [0, mDes, 0]        },
+        { name: 'En investigación', data: [alertas, maltratos, conflictos, turistas].map(casos => casos.filter(c => c.estadoInvestigacion === 'En investigación').length) },
+        { name: 'Informado', data: [aInf, mInf, cInf, turistas.filter(t => t.estadoInvestigacion === 'Informado').length] },
+        { name: 'Concluido',   data: [aCon, 0, cCon, turistas.filter(t => t.estadoInvestigacion === 'Concluido').length]    },
+        { name: 'Remitido',    data: [aRem, 0, 0, 0]        },
+        { name: 'Desestimado', data: [0, mDes, 0, turistas.filter(t => t.estadoInvestigacion === 'Desestimado').length]        },
       ],
       title: { text: `Estado de investigación — ${periodo}`, style: { fontSize: '13px', fontWeight: '600' } },
     };
     this.stackedChart?.updateOptions(this.stackedChartOptions);
 
     // 4. Barras mensuales por tipo
-    this.actualizarBarrasMensualesPorTipo(alertas, maltratos, conflictos, periodo);
+    this.actualizarBarrasMensualesPorTipo(alertas, maltratos, conflictos, turistas, periodo);
 
-    // 4. Area mensual
-    this.actualizarAreaMensual(alertas, maltratos, conflictos, periodo);
+    this.actualizarRankingsTuristas(turistas);
 
     // 4b. Proyección
-    this.actualizarProyeccion(alertas, maltratos, conflictos, periodo);
+    this.actualizarProyeccion(alertas, maltratos, conflictos, turistas, periodo);
 
     // 5. Radial — tasa de resolución
     const pctA = alertas.length   ? Math.round((aCon + aRem) / alertas.length   * 100) : 0;
@@ -370,42 +344,27 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
     const pctC = conflictos.length? Math.round(cCon           / conflictos.length * 100) : 0;
     this.radialChartOptions = {
       ...this.radialChartOptions,
-      series: [pctA, pctM, pctC],
+      series: [pctA, pctM, pctC, turistas.length ? Math.round(turistas.filter(t => ['Concluido', 'Desestimado'].includes(t.estadoInvestigacion)).length / turistas.length * 100) : 0],
       title: { text: `Tasa de resolución — ${periodo}`, style: { fontSize: '13px', fontWeight: '600' } },
     };
     this.radialChart?.updateOptions(this.radialChartOptions);
 
-    // 6. Horizontal personas
-    const aVic  = alertas.length;   // cada alerta = 1 desaparecido
-    const mVic  = maltratos.reduce((s: number, m: any)  => s + (m.victimas?.length   || 0), 0);
-    const mInfP = maltratos.reduce((s: number, m: any)  => s + (m.infractores?.length || 0), 0);
-    const cVic  = conflictos.reduce((s: number, c: any) => s + (c.victimas?.length    || 0), 0);
-    const cInfP = conflictos.reduce((s: number, c: any) => s + (c.infractores?.length || 0), 0);
-    this.hBarChartOptions = {
-      ...this.hBarChartOptions,
-      series: [
-        { name: 'Víctimas',               data: [aVic, mVic,  cVic]  },
-        { name: 'Sindicados/Infractores',  data: [0,    mInfP, cInfP] },
-      ],
-      title: { text: `Personas involucradas — ${periodo}`, style: { fontSize: '13px', fontWeight: '600' } },
-    };
-    this.hBarChart?.updateOptions(this.hBarChartOptions);
   }
 
-  private actualizarBarrasMensualesPorTipo(alertas: any[], maltratos: any[], conflictos: any[], periodo: string) {
+  private actualizarBarrasMensualesPorTipo(alertas: any[], maltratos: any[], conflictos: any[], turistas: ExpedienteTurista[], periodo: string) {
     const series = {
       Alerta: new Array(12).fill(0),
       Maltrato: new Array(12).fill(0),
       Conflicto: new Array(12).fill(0),
+      Turistas: new Array(12).fill(0),
     };
-    const getMonth = (v: any) => {
-      const d = new Date(v?.fecha || v?.fechaRegistro || v?.createdAt);
-      return isNaN(+d) ? -1 : d.getMonth();
-    };
+    const getMonth = (v: any) => fechaDashboard(v)?.month ?? -1;
 
     alertas.forEach(a => { const mes = getMonth(a); if (mes >= 0) series.Alerta[mes]++; });
     maltratos.forEach(m => { const mes = getMonth(m); if (mes >= 0) series.Maltrato[mes]++; });
     conflictos.forEach(c => { const mes = getMonth(c); if (mes >= 0) series.Conflicto[mes]++; });
+
+    turistas.forEach(t => { const mes = getMonth(t); if (mes >= 0) series.Turistas[mes]++; });
 
     this.monthlyTotalChartOptions = {
       ...this.monthlyTotalChartOptions,
@@ -413,35 +372,14 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
         { name: 'Alerta', data: series.Alerta },
         { name: 'Maltrato', data: series.Maltrato },
         { name: 'Conflicto', data: series.Conflicto },
+        { name: 'Turistas', data: series.Turistas },
       ],
       title: { text: `Cantidad de casos por mes y tipo - ${periodo}`, style: { fontSize: '13px', fontWeight: '600' } },
     };
     this.monthlyTotalChart?.updateOptions(this.monthlyTotalChartOptions);
   }
 
-  private actualizarAreaMensual(alertas: any[], maltratos: any[], conflictos: any[], periodo: string) {
-    const series = { Alerta: new Array(12).fill(0), Maltrato: new Array(12).fill(0), Conflicto: new Array(12).fill(0) };
-    const getMonth = (v: any) => {
-      const d = new Date(v?.fecha || v?.fechaRegistro || v?.createdAt);
-      return isNaN(+d) ? -1 : d.getMonth();
-    };
-    alertas.forEach(a   => { const m = getMonth(a); if (m >= 0) series.Alerta[m]++;   });
-    maltratos.forEach(m => { const i = getMonth(m); if (i >= 0) series.Maltrato[i]++; });
-    conflictos.forEach(c=> { const j = getMonth(c); if (j >= 0) series.Conflicto[j]++;});
-
-    this.areaChartOptions = {
-      ...this.areaChartOptions,
-      series: [
-        { name: 'Alerta',    data: series.Alerta    },
-        { name: 'Maltrato',  data: series.Maltrato  },
-        { name: 'Conflicto', data: series.Conflicto },
-      ],
-      title: { text: `Tendencia mensual — ${periodo}`, style: { fontSize: '13px', fontWeight: '600' } },
-    };
-    this.areaChart?.updateOptions(this.areaChartOptions);
-  }
-
-  private actualizarProyeccion(alertas: any[], maltratos: any[], conflictos: any[], periodo: string) {
+  private actualizarProyeccion(alertas: any[], maltratos: any[], conflictos: any[], turistas: ExpedienteTurista[], periodo: string) {
     const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
     const hoy = new Date();
     const mesActual = hoy.getMonth(); // 0-11
@@ -450,8 +388,8 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
     const porMes = (arr: any[]) => {
       const counts = new Array(12).fill(0);
       arr.forEach(v => {
-        const d = new Date(v?.createdAt || v?.fecha || v?.fechaRegistro);
-        if (!isNaN(+d)) counts[d.getMonth()]++;
+        const fecha = fechaDashboard(v);
+        if (fecha) counts[fecha.month]++;
       });
       return counts;
     };
@@ -459,6 +397,7 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
     const cA = porMes(alertas);
     const cM = porMes(maltratos);
     const cC = porMes(conflictos);
+    const cT = porMes(turistas);
 
     // Moving average de 3 meses → proyectar los 2 meses siguientes
     const ma3 = (counts: number[], fromIdx: number): [number, number] => {
@@ -475,6 +414,7 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
     const [pA1, pA2] = ma3(cA, mesActual);
     const [pM1, pM2] = ma3(cM, mesActual);
     const [pC1, pC2] = ma3(cC, mesActual);
+    const [pT1, pT2] = ma3(cT, mesActual);
 
     // Categorías: 12 meses históricos + 2 proyectados
     const cats = MESES.map((m, i) => i === mesActual ? `${m} ◄` : m);
@@ -491,6 +431,7 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
         { name: 'Alerta',    data: [...cA, pA1, pA2] },
         { name: 'Maltrato',  data: [...cM, pM1, pM2] },
         { name: 'Conflicto', data: [...cC, pC1, pC2] },
+        { name: 'Turistas', data: [...cT, pT1, pT2] },
       ],
       xaxis: { categories: cats, tooltip: { enabled: false } },
       annotations: {
@@ -505,6 +446,34 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
       title: { text: `Proyección — ${periodo} + 2 meses`, style: { fontSize: '13px', fontWeight: '600' } },
     };
     this.forecastChart?.updateOptions(this.forecastChartOptions);
+  }
+
+  private actualizarRankingsTuristas(turistas: ExpedienteTurista[]): void {
+    const resumen = resumenTuristas(turistas);
+    const definiciones = [
+      { key: 'delitos', titulo: 'Turistas: tipos de delitos', nota: 'Expedientes por delito. Un caso con varios delitos cuenta una vez en cada tipo.', datos: resumen.delitos, unidad: 'casos', color: C.turistas },
+      { key: 'nacionalidades', titulo: 'Turistas: las 5 nacionalidades con más víctimas', nota: 'Número de víctimas por nacionalidad; un expediente puede incluir varias víctimas.', datos: resumen.nacionalidades, unidad: 'víctimas', color: '#1976D2' },
+      { key: 'departamentos', titulo: 'Turistas: casos por departamento', nota: 'Departamento donde ocurrió el hecho, ordenado por cantidad de expedientes.', datos: resumen.departamentos, unidad: 'casos', color: '#7E57C2' },
+    ];
+    this.rankingsTuristas = definiciones.map(item => ({
+      ...item, vacio: !item.datos.length,
+      opciones: this.opcionesRanking(item.datos, item.unidad, item.color),
+    }));
+  }
+
+  private opcionesRanking(datos: Conteo[], unidad: string, color: string): any {
+    return {
+      series: [{ name: unidad === 'víctimas' ? 'Víctimas' : 'Casos', data: datos.map(d => d.cantidad) }],
+      chart: { type: 'bar', height: Math.max(300, datos.length * 42 + 80), toolbar: { show: false }, redrawOnParentResize: true },
+      colors: [color],
+      plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '60%' } },
+      dataLabels: { enabled: true },
+      xaxis: { categories: datos.map(d => d.nombre), min: 0, decimalsInFloat: 0, labels: { formatter: (value: number) => String(Math.round(value)) } },
+      yaxis: { labels: { maxWidth: 260 } },
+      grid: { borderColor: C.grid, strokeDashArray: 2 },
+      tooltip: { y: { formatter: (value: number) => `${value} ${unidad}` } },
+      legend: { show: false },
+    };
   }
 
   private iniciarContadorSesion(): void {
@@ -541,10 +510,7 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
   }
 
   private getYear(v: any): number | null {
-    const raw = v?.fecha ?? v?.fechaRegistro ?? v?.createdAt;
-    if (!raw) return null;
-    const d = new Date(raw);
-    return isNaN(d.getTime()) ? null : d.getFullYear();
+    return fechaDashboard(v)?.year ?? null;
   }
 
   get tituloPeriodo(): string {

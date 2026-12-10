@@ -122,7 +122,7 @@
 }
 
 @media (min-width: 640px)  { .kpi-wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1024px) { .kpi-wrap { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .kpi-wrap { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 .kpi-card {
   position: relative;
@@ -358,3 +358,13 @@
   border-color: #334155 !important;
   color: #f1f5f9 !important;
 }
+
+.kpi--turistas { --accent: #00897b; --accent-bg: rgba(0,137,123,.12); }
+.chart-card { min-width: 0; }
+.ranking-title { margin: 12px 14px 4px; font-size: 15px; color: #1e2432; }
+.chart-note { margin: 8px 14px; color: #64748b; font-size: 12px; line-height: 1.5; }
+.empty-chart { padding: 70px 20px; text-align: center; color: #64748b; }
+.load-error { padding: 16px; border: 1px solid #ef5350; border-radius: 8px; color: #b91c1c; }
+@media(min-width:768px) { .chart-ranking-full { grid-column: 1 / -1; } }
+:host-context(.dark-theme) .ranking-title { color: #e2e8f0; }
+:host-context(.dark-theme) .chart-note, :host-context(.dark-theme) .empty-chart { color: #cbd5e1; }

@@ -34,6 +34,8 @@
     <mat-spinner diameter="50"></mat-spinner>
   </div>
 
+  @if (loadError) { <p class="load-error" role="alert">{{ loadError }} <button type="button" (click)="cargarDatos()">Reintentar</button></p> }
+
   <!-- KPI Cards -->
   <div class="kpi-wrap">
     @for (item of exps; track item.key) {
@@ -88,7 +90,8 @@
     </div>
 
     <!-- 3. Radial resolución -->
-    <div class="chart-card">
+    <div class="chart-card chart-ranking-full">
+      <p class="chart-note">Turistas: casos concluidos o desestimados sobre el total de casos. Niñez conserva sus criterios actuales.</p>
       <apx-chart #radialChart
         [series]="radialChartOptions.series"
         [chart]="radialChartOptions.chart"
@@ -100,23 +103,10 @@
       </apx-chart>
     </div>
 
-    <!-- 4. Horizontal personas -->
-    <div class="chart-card">
-      <apx-chart #hBarChart
-        [series]="hBarChartOptions.series"
-        [chart]="hBarChartOptions.chart"
-        [xaxis]="hBarChartOptions.xaxis"
-        [title]="hBarChartOptions.title"
-        [colors]="hBarChartOptions.colors"
-        [plotOptions]="hBarChartOptions.plotOptions"
-        [dataLabels]="hBarChartOptions.dataLabels"
-        [legend]="hBarChartOptions.legend"
-        [grid]="hBarChartOptions.grid"
-        [tooltip]="hBarChartOptions.tooltip">
-      </apx-chart>
-    </div>
 
   </div>
+
+  <p class="chart-note">El período de Turistas corresponde al recibido del informe inicial; si no consta, se usa la fecha de registro. En Niñez se conserva la fecha del caso.</p>
 
   <!-- Cantidad mensual por tipo (ancho completo) -->
   <div class="chart-card chart-full">
@@ -135,23 +125,25 @@
     </apx-chart>
   </div>
 
-  <!-- Area mensual (ancho completo) -->
-  <div class="chart-card chart-full">
-    <apx-chart #areaChart
-      [series]="areaChartOptions.series"
-      [chart]="areaChartOptions.chart"
-      [xaxis]="areaChartOptions.xaxis"
-      [yaxis]="areaChartOptions.yaxis"
-      [title]="areaChartOptions.title"
-      [colors]="areaChartOptions.colors"
-      [stroke]="areaChartOptions.stroke"
-      [fill]="areaChartOptions.fill"
-      [dataLabels]="areaChartOptions.dataLabels"
-      [legend]="areaChartOptions.legend"
-      [grid]="areaChartOptions.grid"
-      [tooltip]="areaChartOptions.tooltip">
-    </apx-chart>
-  </div>
+  <section class="charts-grid" aria-label="Estadísticas de Turistas">
+    @for (ranking of rankingsTuristas; track ranking.key) {
+      <div class="chart-card" [class.chart-ranking-full]="ranking.key === 'delitos'">
+        <h3 class="ranking-title">{{ ranking.titulo }}</h3>
+        <p class="chart-note">{{ ranking.nota }}</p>
+        @if (ranking.vacio) {
+          <p class="empty-chart">Sin datos de Turistas para este período.</p>
+        } @else {
+          <apx-chart
+            [series]="ranking.opciones.series" [chart]="ranking.opciones.chart"
+            [xaxis]="ranking.opciones.xaxis" [yaxis]="ranking.opciones.yaxis"
+            [colors]="ranking.opciones.colors" [plotOptions]="ranking.opciones.plotOptions"
+            [dataLabels]="ranking.opciones.dataLabels" [legend]="ranking.opciones.legend"
+            [grid]="ranking.opciones.grid" [tooltip]="ranking.opciones.tooltip">
+          </apx-chart>
+        }
+      </div>
+    }
+  </section>
 
   <!-- Proyección próximos 2 meses -->
   <div class="chart-card chart-full forecast-card">
