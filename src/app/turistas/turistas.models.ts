@@ -33,4 +33,8 @@ export interface ExpedienteTurista extends Omit<RegistroTurista, 'informeInicial
 export interface CampoTurista {
   key: string; label: string; type?: 'text' | 'date' | 'email' | 'tel' | 'number' | 'time' | 'textarea' | 'select';
   required?: boolean; options?: string[]; max?: number; min?: number; maxLength?: number;
+  allowCustom?: boolean;
+  dependsOn?: string;
+  dependentOptions?: (value: string) => string[];
+  optionLabel?: (value: string) => string;
 }
