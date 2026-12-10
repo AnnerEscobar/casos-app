@@ -1,0 +1,45 @@
+<div class="tourist-page">
+  <a mat-button routerLink="/casos/turistas"><mat-icon>arrow_back</mat-icon> Mis expedientes</a>
+  @if (cargando) { <mat-spinner diameter="30" aria-label="Cargando expediente" /> }
+  @if (error) { <p role="alert" class="error error-box">{{ error }}</p> }
+  @if (caso; as c) {
+    <header class="tourist-header"><div class="title-icon"><mat-icon>flight</mat-icon></div><div><h2>{{ c.numeroDeic }}</h2><p>Expediente MP: {{ c.numeroMp }}</p></div><span class="badge">{{ c.estadoInvestigacion }}</span><a mat-flat-button [routerLink]="['/casos/turistas', c._id, 'seguimiento']"><mat-icon>playlist_add</mat-icon> Agregar seguimiento</a></header>
+    <section class="tourist-card"><h3>Datos del hecho</h3><dl class="detail-grid">
+      <div><dt>Delitos</dt><dd>{{ c.hecho.delitos.join(' · ') }}</dd></div>
+      <div><dt>Fecha y hora</dt><dd>{{ c.hecho.fecha ? (c.hecho.fecha | date:'dd/MM/yyyy':'UTC') : 'Fecha desconocida' }}{{ c.hecho.fechaAproximada ? ' (aproximada)' : '' }} · {{ c.hecho.hora || 'Hora desconocida' }}{{ c.hecho.horaAproximada ? ' (aproximada)' : '' }}</dd></div>
+      <div><dt>Lugar</dt><dd>{{ c.hecho.departamento }}, {{ c.hecho.municipio }}{{ c.hecho.zona ? ', zona ' + c.hecho.zona : '' }} — {{ c.hecho.direccion }}</dd></div>
+      <div><dt>Referencia</dt><dd>{{ c.hecho.referencia || 'No registrada' }}</dd></div>
+      <div><dt>Coordenadas</dt><dd>{{ c.hecho.latitud ?? 'No registradas' }}{{ c.hecho.longitud != null ? ', ' + c.hecho.longitud : '' }}</dd></div>
+      <div class="wide"><dt>Reseña</dt><dd>{{ c.hecho.resena }}</dd></div><div class="wide"><dt>Modus operandi</dt><dd>{{ c.hecho.modusOperandi || 'No registrado' }}</dd></div>
+    </dl></section>
+    <section class="tourist-card"><h3>Víctimas</h3>
+      @for (victima of c.victimas; track $index) {
+        <article class="person-card"><h4>Víctima {{ $index + 1 }} · {{ victima.nombre }}</h4><p class="age">Edad a la fecha del hecho: {{ victima.edadAlHecho == null ? 'No calculable con los datos registrados' : victima.edadAlHecho + ' años' }}</p>
+          <dl class="detail-grid">@for (campo of camposVictima; track campo.key) { <div><dt>{{ campo.label }}</dt><dd>{{ valor(victima, campo) }}</dd></div> }<div><dt>Intérprete</dt><dd>{{ victima.requiereInterprete ? 'Requiere intérprete' : 'No indicado' }}</dd></div></dl>
+        </article>
+      }
+    </section>
+    <section class="tourist-card"><h3>Bienes afectados</h3>
+      @for (bien of c.hecho.bienes; track $index) { <article class="person-card"><h4>{{ bien.descripcion }}</h4><p>Cantidad: {{ bien.cantidad }} · Valor estimado: {{ bien.valorEstimado ?? 'No registrado' }} {{ bien.moneda || '' }}</p><p>{{ bien.recuperacion }}</p></article> }
+      @if (!c.hecho.bienes.length) { <p class="hint">Sin bienes registrados.</p> }
+    </section>
+    <section class="tourist-card"><h3>Sindicados</h3>
+      @for (persona of c.sindicados; track $index) {
+        <article class="person-card"><h4>Sindicado {{ $index + 1 }} · {{ persona.nombre || persona.identificacion }}</h4><dl class="detail-grid">@for (campo of camposSindicado; track campo.key) { <div><dt>{{ campo.label }}</dt><dd>{{ valor(persona, campo) }}</dd></div> }</dl>
+          @if (persona.vehiculo; as vehiculo) { <h4>Vehículo relacionado</h4><dl class="detail-grid">@for (campo of camposVehiculo; track campo.key) { <div><dt>{{ campo.label }}</dt><dd>{{ valor(vehiculo, campo) }}</dd></div> }</dl> }
+        </article>
+      }
+      @if (!c.sindicados.length) { <p class="hint">Sin información de sindicados registrada.</p> }
+    </section>
+    <section class="tourist-card"><h3>Historial de informes y oficios</h3><p class="hint">Los números DEIC y MP corresponden al mismo expediente en todos los informes.</p>
+      @for (informe of c.informes; track informe._id) {
+        <article class="person-card report"><div class="case-line"><h4>{{ informe.tipo === 'Inicial' ? 'Informe inicial' : 'Seguimiento ' + $index }} · Oficio {{ informe.numeroOficio }}</h4><span class="badge">{{ informe.estadoInvestigacion }}</span></div>
+          <p class="meta">Requerimiento {{ informe.requerimiento.numero }} · {{ informe.requerimiento.fecha | date:'dd/MM/yyyy':'UTC' }}</p>
+          <p class="meta">Oficio: {{ informe.fechaOficio | date:'dd/MM/yyyy':'UTC' }} · Recibido en fiscalía: {{ informe.fechaRecibido | date:'dd/MM/yyyy':'UTC' }}</p>
+          <p>{{ informe.diligencias }}</p>
+          <a [href]="informe.archivoUrl" target="_blank" rel="noopener noreferrer">Ver informe con sello de recibido</a>
+        </article>
+      }
+    </section>
+  }
+</div>

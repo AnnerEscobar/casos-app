@@ -1,0 +1,65 @@
+<div class="tourist-page">
+  <header class="tourist-header">
+    <div class="title-icon"><mat-icon>flight</mat-icon></div>
+    <div><h2>Registrar caso de turistas extranjeros</h2><p>Registra el expediente cuando el informe inicial tenga sello de recibido de fiscalía.</p></div>
+    <a mat-stroked-button routerLink="/casos/turistas">Mis expedientes</a>
+  </header>
+  <p class="hint">Los campos con * son obligatorios. Los datos que todavía no se conocen pueden dejarse vacíos.</p>
+  <form [formGroup]="form" (ngSubmit)="guardar()">
+    <section class="tourist-card"><h3>1. Datos del caso</h3>
+      <p class="hint">Ingreso por requerimiento de investigación. Los números DEIC y MP se conservan durante todo el expediente.</p>
+      <app-campos-turista [form]="form" [campos]="camposCaso" />
+    </section>
+    <section class="tourist-card"><h3>2. Datos del hecho</h3>
+      <p class="hint">Selecciona los delitos del catálogo de fenómenos criminales. Si no encuentras una denominación, puedes escribir la que figura en el requerimiento.</p>
+      @for (delito of delitos.controls; track delito; let i = $index) {
+        <div class="inline-row">
+          <app-delito-turista [control]="delito" [indice]="i" />
+          @if (delitos.length > 1) { <button mat-icon-button type="button" (click)="delitos.removeAt(i)" [disabled]="guardando" [attr.aria-label]="'Quitar delito ' + (i + 1)"><mat-icon>delete_outline</mat-icon></button> }
+        </div>
+      }
+      <button mat-stroked-button type="button" (click)="agregarDelito()" [disabled]="guardando"><mat-icon>add</mat-icon> Agregar otro delito</button>
+      <app-campos-turista [form]="hecho" [campos]="camposHecho" />
+      <div [formGroup]="hecho" class="check-row"><mat-checkbox formControlName="fechaAproximada">Fecha aproximada</mat-checkbox><mat-checkbox formControlName="horaAproximada">Hora aproximada</mat-checkbox></div>
+      <p class="hint">Las coordenadas son opcionales. Si las registras, completa latitud y longitud.</p>
+    </section>
+    <section class="tourist-card"><h3>3. Víctimas</h3>
+      @for (victima of victimas.controls; track victima; let i = $index) {
+        <article class="person-card"><div class="section-title"><h4>Víctima {{ i + 1 }}</h4>
+          @if (victimas.length > 1) { <button mat-button type="button" (click)="victimas.removeAt(i)" [disabled]="guardando">Quitar víctima {{ i + 1 }}</button> }
+        </div>
+          <app-campos-turista [form]="victima" [campos]="camposVictima" />
+          <p class="age">Edad a la fecha del hecho: <strong>{{ edad(victima) === null ? 'Sin calcular: requiere ambas fechas' : edad(victima) + ' años' }}</strong>@if (hecho.get('fechaAproximada')?.value) { <span> (fecha del hecho aproximada)</span> }</p>
+          @if (nacimientoInvalido(victima)) { <p class="error">Revisa la fecha de nacimiento: debe ser anterior o igual al hecho y corresponder a una edad válida.</p> }
+          <div [formGroup]="victima"><mat-checkbox formControlName="requiereInterprete">Requiere intérprete</mat-checkbox></div>
+        </article>
+      }
+      <button mat-stroked-button type="button" (click)="agregarVictima()" [disabled]="guardando"><mat-icon>person_add</mat-icon> Agregar víctima</button>
+    </section>
+    <section class="tourist-card"><h3>4. Bienes afectados</h3>
+      <p class="hint">Completa este apartado cuando corresponda al hecho.</p>
+      @for (bien of bienes.controls; track bien; let i = $index) {
+        <article class="person-card"><div class="section-title"><h4>Bien {{ i + 1 }}</h4><button mat-button type="button" (click)="bienes.removeAt(i)" [disabled]="guardando">Quitar bien {{ i + 1 }}</button></div><app-campos-turista [form]="bien" [campos]="camposBien" /></article>
+      }
+      <button mat-stroked-button type="button" (click)="agregarBien()" [disabled]="guardando"><mat-icon>add</mat-icon> Agregar bien</button>
+    </section>
+    <section class="tourist-card"><h3>5. Sindicados</h3>
+      <p class="hint">Puedes agregar personas identificadas o desconocidas. Para personas sin identificar, registra su descripción física. Si no hay información, deja este apartado vacío.</p>
+      @for (sindicado of sindicados.controls; track sindicado; let i = $index) {
+        <article class="person-card"><div class="section-title"><h4>Sindicado {{ i + 1 }}</h4><button mat-button type="button" (click)="sindicados.removeAt(i)" [disabled]="guardando">Quitar sindicado {{ i + 1 }}</button></div>
+          <app-campos-turista [form]="sindicado" [campos]="camposSindicado" />
+          @if (sindicado.touched && sindicado.hasError('nombreRequerido')) { <p class="error">Indica el nombre de la persona identificada.</p> }
+          @if (sindicado.touched && sindicado.hasError('descripcionRequerida')) { <p class="error">Describe físicamente a la persona que aún no está identificada.</p> }
+          <h4>Vehículo relacionado (si se conoce)</h4><app-campos-turista [form]="vehiculo(sindicado)" [campos]="camposVehiculo" />
+        </article>
+      }
+      <button mat-stroked-button type="button" (click)="agregarSindicado()" [disabled]="guardando"><mat-icon>person_add</mat-icon> Agregar sindicado</button>
+    </section>
+    <section class="tourist-card"><h3>6. Informe inicial</h3>
+      <p class="hint">Este oficio se guardará como el primer registro del historial del expediente.</p>
+      <app-informe-turista [form]="informe" />
+    </section>
+    @if (error) { <p role="alert" class="error error-box">{{ error }}</p> }
+    <div class="actions"><button mat-flat-button type="submit" [disabled]="guardando">@if (guardando) { <mat-spinner diameter="18" /> } @else { <mat-icon>save</mat-icon> } {{ guardando ? 'Guardando expediente…' : 'Registrar caso' }}</button></div>
+  </form>
+</div>

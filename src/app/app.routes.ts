@@ -21,6 +21,22 @@ export const routes: Routes = [
     loadComponent: () => import('./casos/dashboard-case.component'),
     children: [
       {
+        path: 'turistas/registrar', title: 'Registrar caso de turistas',
+        loadComponent: () => import('./turistas/registro-turista.component')
+      },
+      {
+        path: 'turistas/:id/seguimiento', title: 'Seguimiento de turistas',
+        loadComponent: () => import('./turistas/seguimiento-turista.component')
+      },
+      {
+        path: 'turistas/:id', title: 'Expediente de turistas',
+        loadComponent: () => import('./turistas/detalle-turista.component')
+      },
+      {
+        path: 'turistas', title: 'Mis expedientes de turistas',
+        loadComponent: () => import('./turistas/expedientes-turista.component')
+      },
+      {
         path: 'add-case-alerta',
         title: 'Alerta Alba-Keneth',
         loadComponent: () => import('./casos/pages/add-case-alerta/add-case-alerta.component')
