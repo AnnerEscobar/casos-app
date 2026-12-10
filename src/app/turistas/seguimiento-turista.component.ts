@@ -19,7 +19,7 @@ import { TuristasService, mensajeErrorTurista } from './turistas.service';
       <section class="tourist-card"><h3>{{ c.numeroDeic }}</h3><p>MP: {{ c.numeroMp }}</p><p class="hint">Oficios registrados: @for (informe of c.informes; track $index) { <span>{{ informe.numeroOficio }}{{ $last ? '' : ' · ' }}</span> }</p></section>
       <form [formGroup]="form" (ngSubmit)="guardar()"><section class="tourist-card"><app-informe-turista [form]="form" /></section>
         @if (error) { <p class="error error-box" role="alert">{{ error }}</p> }
-        <div class="actions"><a mat-button [routerLink]="['/casos/turistas', c._id]">Volver al expediente</a><button mat-flat-button type="submit" [disabled]="guardando">{{ guardando ? 'Guardando informe…' : 'Registrar seguimiento' }}</button></div>
+        <div class="actions"><a mat-button routerLink="/casos/Busquedas" [queryParams]="{numeroDeic: c.numeroDeic}">Volver al expediente</a><button mat-flat-button type="submit" [disabled]="guardando">{{ guardando ? 'Guardando informe…' : 'Registrar seguimiento' }}</button></div>
       </form>
     } @else { <p class="hint">{{ error || 'Cargando expediente…' }}</p> }
   </div>`
@@ -47,7 +47,7 @@ export default class SeguimientoTuristaComponent implements OnInit, OnDestroy {
     const archivo: File = datos.archivo; delete datos.archivo;
     this.guardando = true; this.form.disable();
     this.servicio.agregarInforme(this.caso._id, datos, archivo).subscribe({
-      next: caso => { this.router.navigate(['/casos/turistas', caso._id]); },
+      next: caso => { this.router.navigate(['/casos/Busquedas'], { queryParams: { numeroDeic: caso.numeroDeic } }); },
       error: e => { this.error = mensajeErrorTurista(e); this.guardando = false; this.form.enable(); }
     });
   }

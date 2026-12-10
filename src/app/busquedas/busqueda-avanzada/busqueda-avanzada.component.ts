@@ -1,5 +1,5 @@
 import { BusquedaAvanzadaService } from './busqueda-avanzada.service';
-import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
+import { Component, inject, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatNativeDateModule, MatOptionModule } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -18,6 +18,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
+import { ExpedienteComponent } from '../expediente/expediente.component';
+import { dato } from '../expediente/expediente.model';
 
 @Component({
   selector: 'app-busqueda-avanzada',
@@ -28,25 +30,25 @@ import { FormsModule } from '@angular/forms';
     MatNativeDateModule, MatTableModule, MatPaginatorModule,
     MatSortModule, CommonModule, MatIconModule,
     MatProgressSpinnerModule, MatSnackBarModule,
+    ExpedienteComponent,
   ],
   templateUrl: './busqueda-avanzada.component.html',
   styleUrl: './busqueda-avanzada.component.css'
 })
-export default class BusquedaAvanzadaComponent implements AfterViewInit {
+export default class BusquedaAvanzadaComponent {
 
-  displayedColumns: string[] = ['tipo', 'nombre', 'numeroDeic', 'numeroAlerta', 'origenAlerta', 'estadoInvestigacion', 'numeroMp', 'acciones'];
+  displayedColumns: string[] = ['tipo', 'nombre', 'numeroDeic', 'numeroMp', 'delitos', 'oficios', 'estadoInvestigacion', 'acciones'];
+  seleccionado: any = null;
+  readonly dato = dato;
   dataSource = new MatTableDataSource<any>([]);
   isLoading = false;
   busquedaRealizada = false;
   filtroRapido = '';
 
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
-
-  ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
-  }
+  private _paginator?: MatPaginator;
+  @ViewChild(MatPaginator) set paginator(value: MatPaginator | undefined) { this._paginator = value; this.dataSource.paginator = value || null; }
+  get paginator() { return this._paginator; }
+  @ViewChild(MatSort) set sort(value: MatSort | undefined) { this.dataSource.sort = value || null; }
 
   estados: string[] = [];
   origenesAlerta = ['Casa hogar', 'Constatacion PGN', 'Desaparicion del hogar', 'Otro'];
@@ -88,6 +90,8 @@ export default class BusquedaAvanzadaComponent implements AfterViewInit {
       this.estados = ['Informado', 'Remitido', 'Concluido'];
     } else if (tipo === 'Conflicto') {
       this.estados = ['Informado', 'Concluido'];
+    } else if (tipo === 'Turistas') {
+      this.estados = ['En investigación', 'Informado', 'Concluido', 'Desestimado'];
     } else {
       this.estados = [];
     }
@@ -100,9 +104,12 @@ export default class BusquedaAvanzadaComponent implements AfterViewInit {
   }
 
   buscarCasos() {
+    if (this.isLoading) return;
     const filtros = this.filtroForm.value;
     this.isLoading = true;
     this.busquedaRealizada = true;
+    this.seleccionado = null;
+    this.dataSource.data = [];
 
     this.busquedaAvanzadaService.buscarCasosFiltrados(filtros).subscribe({
       next: (resultados) => {
@@ -119,6 +126,7 @@ export default class BusquedaAvanzadaComponent implements AfterViewInit {
   }
 
   resetearFiltros() {
+    this.seleccionado = null;
     this.filtroForm.reset();
     this.estados = [];
     this.filtroRapido = '';
@@ -132,7 +140,8 @@ export default class BusquedaAvanzadaComponent implements AfterViewInit {
     return row.nombreDesaparecido
       || row.victimas?.[0]?.nombre
       || row.infractores?.[0]?.nombre
-      || '—';
+      || row.sindicados?.[0]?.nombre
+      || 'N/D — No disponible';
   }
 
   getOrigenAlerta(row: any): string {
@@ -164,4 +173,7 @@ export default class BusquedaAvanzadaComponent implements AfterViewInit {
     const match = url.match(/id=([^&]+)/);
     return match ? match[1] : '';
   }
+
+  delitos(row: any): string { return dato(row.hecho?.delitos || row.delitos || row.delito); }
+  oficios(row: any): string { return dato(row.informes?.map((i: any) => i.numeroOficio)); }
 }

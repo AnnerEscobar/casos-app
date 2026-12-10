@@ -101,7 +101,7 @@ export default class RegistroTuristaComponent {
     this.guardando = true;
     this.form.disable();
     this.servicio.crear(datos, archivo).subscribe({
-      next: caso => { this.router.navigate(['/casos/turistas', caso._id]); },
+      next: caso => { this.router.navigate(['/casos/Busquedas'], { queryParams: { numeroDeic: caso.numeroDeic } }); },
       error: error => { this.error = mensajeErrorTurista(error); this.guardando = false; this.form.enable(); }
     });
   }

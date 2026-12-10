@@ -33,8 +33,7 @@ export const routes: Routes = [
         loadComponent: () => import('./turistas/detalle-turista.component')
       },
       {
-        path: 'turistas', title: 'Mis expedientes de turistas',
-        loadComponent: () => import('./turistas/expedientes-turista.component')
+        path: 'turistas', redirectTo: 'Busquedas', pathMatch: 'full'
       },
       {
         path: 'add-case-alerta',

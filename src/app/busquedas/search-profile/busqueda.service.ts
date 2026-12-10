@@ -14,7 +14,7 @@ export class BusquedaService {
 
   // Método para buscar por nombre
   buscarPorNombre(nombre: string): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseUrl}/por-nombre?nombre=${nombre}`);
+    return this.http.get<any[]>(`${this.baseUrl}/por-nombre`, { params: { nombre } });
   }
 
   // Método para buscar por CUI
@@ -41,6 +41,10 @@ export class BusquedaService {
     return this.http.get<any[]>(`${this.baseUrl}/por-numero-alerta`, {
       params: { numeroAlerta },
     });
+  }
+
+  buscarPorOficio(numeroOficio: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/por-oficio`, { params: { numeroOficio } });
   }
 
   descargarExpediente(numeroMp: string): Observable<Blob> {

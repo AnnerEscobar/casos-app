@@ -1,0 +1,22 @@
+<article class="expediente">
+  <header class="hero"><div><span class="badge">{{ perfil.tipo }}</span><h3>{{ perfil.numeroDeic }}</h3><p>MP: {{ perfil.numeroMp }}</p></div><div class="actions"><span class="badge">{{ perfil.estado }}</span><button mat-flat-button type="button" [disabled]="!puedeAgregarSeguimiento" (click)="agregarSeguimiento()"><mat-icon>playlist_add</mat-icon> Agregar seguimiento</button></div></header>
+  <p class="legend">N/D — No disponible: el expediente no tiene ese dato registrado.</p>
+  <div class="metrics"><span>{{ perfil.personas.length }} personas</span><span>{{ perfil.seguimientos }} seguimientos</span><span>{{ perfil.documentos }} documentos</span></div>
+  <section class="panel"><h3>Datos del caso</h3><dl class="data-grid">@for (dato of perfil.datos; track dato.etiqueta) { <div><dt>{{ dato.etiqueta }}</dt><dd>{{ dato.valor }}</dd></div> }</dl></section>
+  <section class="panel"><h3>Datos del hecho</h3><dl class="data-grid">@for (dato of perfil.hecho; track dato.etiqueta) { <div><dt>{{ dato.etiqueta }}</dt><dd>{{ dato.valor }}</dd></div> }</dl></section>
+  <section class="panel"><h3>Personas involucradas</h3>
+    @for (persona of perfil.personas; track $index) {
+      <details class="person" open><summary>{{ persona.rol }} · {{ persona.nombre }}</summary><dl class="data-grid">@for (dato of persona.datos; track dato.etiqueta) { <div><dt>{{ dato.etiqueta }}</dt><dd>{{ dato.valor }}</dd></div> }</dl></details>
+    } @empty { <p class="legend">N/D — No disponible</p> }
+  </section>
+  <section class="panel"><h3>Bienes afectados</h3>
+    @for (bien of perfil.bienes; track $index) { <dl class="data-grid bordered">@for (dato of bien; track dato.etiqueta) { <div><dt>{{ dato.etiqueta }}</dt><dd>{{ dato.valor }}</dd></div> }</dl> } @empty { <p class="legend">N/D — No disponible</p> }
+  </section>
+  <section class="panel"><h3>Historial de informes, oficios y seguimientos</h3>
+    @for (informe of perfil.informes; track $index) {
+      <article class="report"><h4>{{ informe.titulo }}</h4><dl class="data-grid">@for (dato of informe.datos; track dato.etiqueta) { <div><dt>{{ dato.etiqueta }}</dt><dd>{{ dato.valor }}</dd></div> }</dl>
+        <div class="documents">@for (archivo of informe.archivos; track $index) { <a [href]="archivo.url" target="_blank" rel="noopener noreferrer"><mat-icon>description</mat-icon>{{ archivo.nombre }}<mat-icon>open_in_new</mat-icon></a> } @empty { <p class="legend">Archivo: N/D — No disponible</p> }</div>
+      </article>
+    }
+  </section>
+</article>

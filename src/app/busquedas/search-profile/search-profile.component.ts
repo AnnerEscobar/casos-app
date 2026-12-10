@@ -1,264 +1,78 @@
-import { BusquedaService } from './busqueda.service';
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Observable, Subscription } from 'rxjs';
+import { BusquedaService } from './busqueda.service';
+import { ExpedienteComponent } from '../expediente/expediente.component';
+import { dato } from '../expediente/expediente.model';
 
 @Component({
   selector: 'app-search-profile',
-  imports: [
-    MatButtonModule, MatFormFieldModule, MatIconModule,
-    MatInputModule, CommonModule, FormsModule,
-    MatProgressSpinnerModule, MatSnackBarModule,
-  ],
-  templateUrl: './search-profile.component.html',
-  styleUrl: './search-profile.component.css'
+  imports: [CommonModule, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, ExpedienteComponent],
+  templateUrl: './search-profile.component.html', styleUrl: './search-profile.component.css'
 })
-export default class SearchProfileComponent {
-
-  tipoBusqueda = '';
+export default class SearchProfileComponent implements OnInit, OnDestroy {
+  tipoBusqueda = 'numeroDeic';
   termino = '';
   resultadosBusqueda: any[] = [];
   casoPerfil: any | null = null;
   busquedaRealizada = false;
   isLoading = false;
-
+  error = '';
+  private consulta?: Subscription;
+  private parametros?: Subscription;
+  readonly dato = dato;
   searchTypes = [
-    { key: 'nombre',       label: 'Nombre',             icon: 'person_search',          placeholder: 'Ej. Juan Pérez',        hint: 'Busca por nombre completo o parcial' },
-    { key: 'cui',          label: 'CUI / DPI',           icon: 'badge',                  placeholder: 'Ej. 2345678901234',     hint: 'Número de CUI o DPI del individuo' },
-    { key: 'numeroMp',     label: 'Expediente MP',       icon: 'article',                placeholder: 'M0030-2025-100',        hint: 'Número de caso del Ministerio Público' },
-    { key: 'numeroDeic',   label: 'Número DEIC',         icon: 'folder_shared',          placeholder: 'DEIC52-2025-01-02-01', hint: 'Número de expediente DEIC' },
-    { key: 'numeroAlerta', label: 'Alerta Alba-Keneth',  icon: 'notification_important', placeholder: 'Ej. 2664-2025',         hint: 'Número de alerta registrada' },
+    { key: 'numeroDeic', label: 'Número DEIC', icon: 'folder_shared', placeholder: 'Número interno completo', hint: 'Busca el expediente en Turistas y Niñez.' },
+    { key: 'numeroMp', label: 'Expediente MP', icon: 'article', placeholder: 'Número MP completo', hint: 'Un mismo número MP puede tener varios expedientes. Podrás elegir cuál consultar.' },
+    { key: 'nombre', label: 'Nombre o alias', icon: 'person_search', placeholder: 'Nombre completo, parcial o alias', hint: 'Busca víctimas, personas desaparecidas y sindicados. El alias está disponible en Turistas.' },
+    { key: 'cui', label: 'Documento / pasaporte', icon: 'badge', placeholder: 'CUI, DPI o documento extranjero', hint: 'Busca números de documento o pasaporte registrados en cualquier tipo de caso.' },
+    { key: 'numeroOficio', label: 'Número de oficio', icon: 'description', placeholder: 'Número completo del oficio', hint: 'Localiza un expediente de Turistas por el oficio de su informe inicial o de un seguimiento.' },
+    { key: 'numeroAlerta', label: 'Alerta Alba-Keneth', icon: 'notification_important', placeholder: 'Número de alerta', hint: 'Busca por el número de alerta Alba-Keneth.' }
   ];
-
-  get tipoActivo() {
-    return this.searchTypes.find(t => t.key === this.tipoBusqueda);
-  }
-
-  constructor(
-    private busquedaService: BusquedaService,
-    private router: Router,
-    private snackBar: MatSnackBar,
-  ) {}
-
-  seleccionarTipo(tipo: string) {
-    this.tipoBusqueda = tipo;
-    this.termino = '';
-    this.busquedaRealizada = false;
-    this.resultadosBusqueda = [];
-    this.casoPerfil = null;
-  }
-
-  ejecutarBusqueda() {
-    if (!this.termino?.trim()) return;
-
-    this.isLoading = true;
-    this.busquedaRealizada = true;
-    this.resultadosBusqueda = [];
-    this.casoPerfil = null;
-    const t = this.termino.trim();
-
-    const obs$ = (() => {
-      switch (this.tipoBusqueda) {
-        case 'nombre':       return this.busquedaService.buscarPorNombre(t);
-        case 'cui':          return this.busquedaService.buscarPorCUI(t);
-        case 'numeroMp':     return this.busquedaService.buscarPorExpedienteMP(t);
-        case 'numeroDeic':   return this.busquedaService.buscarPorNumeroDeic(t);
-        case 'numeroAlerta': return this.busquedaService.buscarPorAlertaAlbaKeneth(t);
-        default:             return null;
-      }
-    })();
-
-    if (!obs$) { this.isLoading = false; return; }
-
-    obs$.subscribe({
-      next: (resultados) => {
-        if (this.esBusquedaDeCaso) {
-          this.casoPerfil = resultados?.[0] ? this.normalizarPerfilCaso(resultados[0]) : null;
-          this.resultadosBusqueda = [];
-        } else {
-          this.resultadosBusqueda = this.procesarResultadosPersona(t, resultados);
-        }
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.snackBar.open('No se encontraron resultados para esa búsqueda.', 'Cerrar', {
-          duration: 4000, panelClass: ['snack-error']
-        });
-      }
+  constructor(private servicio: BusquedaService, private route: ActivatedRoute) {}
+  get tipoActivo() { return this.searchTypes.find(t => t.key === this.tipoBusqueda)!; }
+  ngOnInit() {
+    this.parametros = this.route.queryParamMap.subscribe(params => {
+      const deic = params.get('numeroDeic');
+      if (deic) { this.tipoBusqueda = 'numeroDeic'; this.termino = deic; this.ejecutarBusqueda(); }
     });
   }
-
-  verPerfil(resultado: any) {
-    this.router.navigate(['/casos/profile'], { state: { persona: resultado } });
+  seleccionarTipo(tipo: string) {
+    this.consulta?.unsubscribe(); this.isLoading = false;
+    this.tipoBusqueda = tipo; this.termino = ''; this.limpiar();
   }
-
-  descargarArchivo(archivoUrl: string) {
-    if (archivoUrl) {
-      window.open(archivoUrl, '_blank');
-    } else {
-      this.snackBar.open('No hay un archivo asociado a este expediente.', 'Cerrar', {
-        duration: 3000, panelClass: ['snack-warning']
-      });
+  limpiar() { this.resultadosBusqueda = []; this.casoPerfil = null; this.busquedaRealizada = false; this.error = ''; }
+  ejecutarBusqueda() {
+    if (!this.termino.trim() || this.isLoading) return;
+    this.consulta?.unsubscribe(); this.limpiar();
+    const t = this.termino.trim();
+    let consulta: Observable<any[]>;
+    switch (this.tipoBusqueda) {
+      case 'numeroDeic': consulta = this.servicio.buscarPorNumeroDeic(t); break;
+      case 'numeroMp': consulta = this.servicio.buscarPorExpedienteMP(t); break;
+      case 'nombre': consulta = this.servicio.buscarPorNombre(t); break;
+      case 'cui': consulta = this.servicio.buscarPorCUI(t); break;
+      case 'numeroOficio': consulta = this.servicio.buscarPorOficio(t); break;
+      case 'numeroAlerta': consulta = this.servicio.buscarPorAlertaAlbaKeneth(t); break;
+      default: return;
     }
+    this.isLoading = true; this.busquedaRealizada = true;
+    this.consulta = consulta.subscribe({
+      next: casos => { this.resultadosBusqueda = casos || []; this.casoPerfil = casos?.length === 1 ? casos[0] : null; this.isLoading = false; },
+      error: () => { this.error = 'No se pudo consultar los expedientes. Intenta nuevamente.'; this.isLoading = false; }
+    });
   }
-
-  getNombre(r: any): string {
-    return r.nombre || r.nombreDesaparecido
-      || r.victimas?.[0]?.nombre
-      || r.infractores?.[0]?.nombre
-      || '';
+  nombres(caso: any): string {
+    const nombres = [caso.nombreDesaparecido, ...(caso.victimas || []).map((p: any) => p.nombre), ...(caso.sindicados || caso.infractores || []).map((p: any) => p.nombre || p.alias || p.identificacion)].filter(Boolean);
+    return dato([...new Set(nombres)]);
   }
-
-  get esBusquedaDeCaso(): boolean {
-    return ['numeroMp', 'numeroDeic', 'numeroAlerta'].includes(this.tipoBusqueda);
-  }
-
-  get totalDocumentosCaso(): number {
-    if (!this.casoPerfil) return 0;
-    return this.casoPerfil.documentos.length + this.casoPerfil.seguimientos.reduce((total: number, seg: any) => total + seg.archivos.length, 0);
-  }
-
-  tipoClass(tipo: string): string {
-    if (!tipo) return '';
-    const t = tipo.toLowerCase();
-    if (t.includes('alerta')) return 'tipo-alerta';
-    if (t === 'maltrato')     return 'tipo-maltrato';
-    if (t === 'conflicto')    return 'tipo-conflicto';
-    return '';
-  }
-
-  estadoClass(estado: string): string {
-    if (!estado) return '';
-    const e = estado.toLowerCase();
-    if (e === 'informado')   return 'estado-informado';
-    if (e === 'remitido')    return 'estado-remitido';
-    if (e === 'concluido')   return 'estado-concluido';
-    if (e === 'desestimado') return 'estado-desestimado';
-    return '';
-  }
-
-  procesarResultadosPersona(terminoBuscado: string, resultados: any[]): any[] {
-    const lowerTerm = terminoBuscado.trim().toLowerCase();
-    return resultados
-      .map(caso => {
-        let rol = '', nombreFinal = '', cui = '', fechaNacimiento = '', direccion = '';
-
-        const alertaCoincidePorNombre = caso.nombreDesaparecido?.toLowerCase().includes(lowerTerm);
-        const alertaCoincidePorCui = this.tipoBusqueda === 'cui' && false;
-
-        if (alertaCoincidePorNombre || alertaCoincidePorCui) {
-          rol            = 'Desaparecido';
-          nombreFinal    = caso.nombreDesaparecido;
-          fechaNacimiento = caso.fecha_Nac || '';
-          direccion      = caso.direccion?.direccionDetallada || '';
-        }
-
-        const infractorMatch = caso.infractores?.find((i: any) =>
-          this.coincidePersona(i, lowerTerm)
-        );
-        if (infractorMatch) {
-          rol             = 'Infractor';
-          nombreFinal     = infractorMatch.nombre;
-          cui             = infractorMatch.cui || '';
-          fechaNacimiento = infractorMatch.fecha_Nac || '';
-          direccion       = infractorMatch.direccion || '';
-        }
-
-        const victimaMatch = caso.victimas?.find((v: any) =>
-          this.coincidePersona(v, lowerTerm)
-        );
-        if (victimaMatch) {
-          rol             = 'Víctima';
-          nombreFinal     = victimaMatch.nombre;
-          cui             = victimaMatch.cui || '';
-          fechaNacimiento = victimaMatch.fecha_Nac || '';
-          direccion       = victimaMatch.direccion || '';
-        }
-
-        if (!rol) return null;
-
-        return {
-          rol,
-          nombre:               nombreFinal,
-          tipo:                 caso.tipo || 'Desconocido',
-          numeroMp:             caso.numeroMp,
-          numeroDeic:           caso.numeroDeic,
-          estadoInvestigacion:  caso.estadoInvestigacion,
-          fileUrls:             caso.fileUrls ?? [],
-          cui,
-          fechaNacimiento,
-          direccion,
-        };
-      })
-      .filter(Boolean);
-  }
-
-  private coincidePersona(persona: any, termino: string): boolean {
-    if (!persona) return false;
-    const nombre = String(persona.nombre || '').toLowerCase();
-    const cui = String(persona.cui || persona.dpi || persona.documentoIdentificacion || '').toLowerCase();
-    return nombre.includes(termino) || cui.includes(termino);
-  }
-
-  private normalizarPerfilCaso(caso: any): any {
-    const tipo = caso.tipo || 'Desconocido';
-    const esAlerta = tipo.toLowerCase().includes('alerta');
-    const involucrados = esAlerta
-      ? [{
-          rol: 'Desaparecido',
-          nombre: caso.nombreDesaparecido,
-          cui: '',
-          fechaNacimiento: caso.fecha_Nac,
-          direccion: this.formatearDireccion(caso.direccion),
-        }]
-      : [
-          ...(caso.victimas || []).map((p: any) => ({ ...p, rol: 'Victima', fechaNacimiento: p.fecha_Nac })),
-          ...(caso.infractores || []).map((p: any) => ({ ...p, rol: tipo === 'Conflicto' ? 'Adolescente en conflicto' : 'Sindicado/Infractor', fechaNacimiento: p.fecha_Nac })),
-        ];
-
-    return {
-      ...caso,
-      tipo,
-      involucrados: involucrados.filter((p: any) => p?.nombre),
-      documentos: (caso.fileUrls || []).map((url: string, index: number) => ({
-        nombre: index === 0 ? 'Expediente principal' : `Documento ${index + 1}`,
-        url,
-      })),
-      seguimientos: (caso.seguimientos || []).map((seg: any, index: number) => ({
-        ...seg,
-        titulo: `Seguimiento ${index + 1}`,
-        estado: seg.estado || seg.nuevoEstado || caso.estadoInvestigacion,
-        archivos: (seg.archivos || []).map((url: string, i: number) => ({
-          nombre: `Documento ${i + 1}`,
-          url,
-        })),
-      })),
-      direccionTexto: this.formatearDireccion(caso.direccion),
-    };
-  }
-
-  formatearDireccion(direccion: any): string {
-    if (!direccion) return '';
-    if (typeof direccion === 'string') return direccion;
-    return [direccion.direccionDetallada, direccion.municipio, direccion.departamento].filter(Boolean).join(', ');
-  }
-
-  abrirSeguimiento(caso: any) {
-    const tipo = caso?.tipo?.toLowerCase() || '';
-    if (tipo.includes('alerta')) {
-      this.router.navigate(['/casos/seguimiento-alerta'], { state: { numeroDeic: caso.numeroDeic } });
-    } else if (tipo.includes('maltrato')) {
-      this.router.navigate(['/casos/seguimiento-maltrato'], { state: { numeroDeic: caso.numeroDeic } });
-    } else if (tipo.includes('conflicto')) {
-      this.router.navigate(['/casos/seguimiento-conflicto'], { state: { numeroDeic: caso.numeroDeic } });
-    }
-  }
+  oficios(caso: any): string { return dato((caso.informes || []).map((i: any) => i.numeroOficio).filter(Boolean)); }
+  ngOnDestroy() { this.consulta?.unsubscribe(); this.parametros?.unsubscribe(); }
 }

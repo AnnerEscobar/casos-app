@@ -35,14 +35,19 @@ export class BusquedaAvanzadaService {
     }
 
     if (filtros.fechaInicio) {
-      params = params.set('fechaInicio', filtros.fechaInicio);
+      params = params.set('fechaInicio', this.fecha(filtros.fechaInicio));
     }
 
     if (filtros.fechaFin) {
-      params = params.set('fechaFin', filtros.fechaFin);
+      params = params.set('fechaFin', this.fecha(filtros.fechaFin));
     }
 
     return this.http.get<any[]>(`${this.baseUrl}/buscar`, { params });
+  }
+
+  private fecha(valor: Date | string): string {
+    if (!(valor instanceof Date)) return valor;
+    return `${valor.getFullYear()}-${String(valor.getMonth() + 1).padStart(2, '0')}-${String(valor.getDate()).padStart(2, '0')}`;
   }
 
 

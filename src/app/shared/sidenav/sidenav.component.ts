@@ -265,8 +265,7 @@ export class SidenavComponent implements OnDestroy {
     {
       title: 'Turistas', icon: 'flight',
       children: [
-        { title: 'Registrar caso', path: 'turistas/registrar' },
-        { title: 'Mis expedientes', path: 'turistas' }
+        { title: 'Registrar caso', path: 'turistas/registrar' }
       ]
     },
     {

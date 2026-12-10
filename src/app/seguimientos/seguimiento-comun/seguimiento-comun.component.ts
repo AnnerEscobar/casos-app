@@ -8,9 +8,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { forkJoin, map, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { BusquedaService } from '../../busquedas/search-profile/busqueda.service';
-import { TuristasService } from '../../turistas/turistas.service';
 
 interface CasoSeguimiento {
   _id?: string;
@@ -42,7 +41,7 @@ export default class SeguimientoComunComponent implements OnDestroy {
     conflicto: 'seguimiento-conflicto'
   };
 
-  constructor(private servicio: BusquedaService, private router: Router, private turistas: TuristasService) {}
+  constructor(private servicio: BusquedaService, private router: Router) {}
 
   limpiarResultados() {
     this.resultados = [];
@@ -58,9 +57,7 @@ export default class SeguimientoComunComponent implements OnDestroy {
     const consulta = this.criterio === 'numeroMp'
       ? this.servicio.buscarPorExpedienteMP(termino)
       : this.servicio.buscarPorNumeroDeic(termino);
-    this.busqueda = forkJoin([consulta, this.turistas.listar({ [this.criterio]: termino })]).pipe(
-      map(([ninez, turistas]) => [...(ninez || []), ...turistas])
-    ).subscribe({
+    this.busqueda = consulta.subscribe({
       next: casos => {
         this.resultados = casos || [];
         this.busquedaRealizada = true;

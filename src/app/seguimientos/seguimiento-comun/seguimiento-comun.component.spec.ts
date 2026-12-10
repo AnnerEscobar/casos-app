@@ -2,20 +2,16 @@ import { of, Subject, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { BusquedaService } from '../../busquedas/search-profile/busqueda.service';
 import SeguimientoComunComponent from './seguimiento-comun.component';
-import { TuristasService } from '../../turistas/turistas.service';
 
 describe('Acceso común a seguimientos', () => {
   let servicio: jasmine.SpyObj<BusquedaService>;
   let router: jasmine.SpyObj<Router>;
   let component: SeguimientoComunComponent;
-  let turistas: jasmine.SpyObj<TuristasService>;
 
   beforeEach(() => {
     servicio = jasmine.createSpyObj('BusquedaService', ['buscarPorNumeroDeic', 'buscarPorExpedienteMP']);
     router = jasmine.createSpyObj('Router', ['navigate']);
-    turistas = jasmine.createSpyObj('TuristasService', ['listar']);
-    turistas.listar.and.returnValue(of([]));
-    component = new SeguimientoComunComponent(servicio, router, turistas);
+    component = new SeguimientoComunComponent(servicio, router);
   });
 
   it('busca sin exigir tipo y conserva todos los expedientes del mismo MP', () => {
@@ -79,8 +75,7 @@ describe('Acceso común a seguimientos', () => {
 
   it('incluye turistas en la búsqueda y abre su seguimiento por el ID del expediente', () => {
     const caso = { _id: 'turista-1', tipo: 'Turistas', numeroDeic: 'DEIC-T-1' };
-    servicio.buscarPorNumeroDeic.and.returnValue(of([]));
-    turistas.listar.and.returnValue(of([caso as any]));
+    servicio.buscarPorNumeroDeic.and.returnValue(of([caso]));
     component.termino = 'DEIC-T-1';
     component.buscar();
     expect(component.resultados).toEqual([caso]);

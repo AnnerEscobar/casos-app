@@ -11,6 +11,7 @@
     </div>
   </div>
 
+  <ng-container *ngIf="!seleccionado">
   <!-- Filtros -->
   <div class="section-card">
     <div class="section-header">
@@ -29,6 +30,7 @@
             <mat-option value="Alerta Alba-Keneth">Alerta Alba-Keneth</mat-option>
             <mat-option value="Maltrato">Maltrato</mat-option>
             <mat-option value="Conflicto">Conflicto</mat-option>
+            <mat-option value="Turistas">Turistas</mat-option>
           </mat-select>
         </mat-form-field>
 
@@ -126,7 +128,7 @@
         <!-- N° DEIC -->
         <ng-container matColumnDef="numeroDeic">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>N° DEIC</th>
-          <td mat-cell *matCellDef="let row" class="mono-cell">{{ row.numeroDeic }}</td>
+          <td mat-cell *matCellDef="let row" class="mono-cell">{{ dato(row.numeroDeic) }}</td>
         </ng-container>
 
         <!-- N° Alerta -->
@@ -146,7 +148,7 @@
           <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
           <td mat-cell *matCellDef="let row">
             <span class="estado-chip" [ngClass]="estadoClass(row.estadoInvestigacion)">
-              {{ row.estadoInvestigacion }}
+              {{ dato(row.estadoInvestigacion) }}
             </span>
           </td>
         </ng-container>
@@ -154,29 +156,16 @@
         <!-- N° MP -->
         <ng-container matColumnDef="numeroMp">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>N° MP</th>
-          <td mat-cell *matCellDef="let row" class="mono-cell">{{ row.numeroMp }}</td>
+          <td mat-cell *matCellDef="let row" class="mono-cell">{{ dato(row.numeroMp) }}</td>
         </ng-container>
 
+        <ng-container matColumnDef="delitos"><th mat-header-cell *matHeaderCellDef>Delitos</th><td mat-cell *matCellDef="let row">{{ delitos(row) }}</td></ng-container>
+        <ng-container matColumnDef="oficios"><th mat-header-cell *matHeaderCellDef>Oficios</th><td mat-cell *matCellDef="let row">{{ oficios(row) }}</td></ng-container>
         <!-- Acciones -->
         <ng-container matColumnDef="acciones">
           <th mat-header-cell *matHeaderCellDef>Acciones</th>
           <td mat-cell *matCellDef="let row">
-            <ng-container *ngIf="obtenerGoogleDriveId(row.fileUrls) as fileId">
-              <a *ngIf="fileId"
-                 [href]="'https://drive.google.com/file/d/' + fileId + '/view'"
-                 target="_blank">
-                <button mat-icon-button matTooltip="Ver documento">
-                  <mat-icon>visibility</mat-icon>
-                </button>
-              </a>
-              <a *ngIf="fileId"
-                 [href]="'https://drive.google.com/uc?export=download&id=' + fileId"
-                 download>
-                <button mat-icon-button matTooltip="Descargar">
-                  <mat-icon>download</mat-icon>
-                </button>
-              </a>
-            </ng-container>
+            <button mat-stroked-button type="button" (click)="seleccionado = row">Ver expediente</button>
           </td>
         </ng-container>
 
@@ -205,4 +194,9 @@
     <span>Aplica los filtros y presiona <strong>Buscar casos</strong> para ver resultados</span>
   </div>
 
+  </ng-container>
+  <ng-container *ngIf="seleccionado">
+    <button mat-button type="button" (click)="seleccionado = null"><mat-icon>arrow_back</mat-icon> Volver a resultados</button>
+    <app-expediente [caso]="seleccionado" />
+  </ng-container>
 </div>
