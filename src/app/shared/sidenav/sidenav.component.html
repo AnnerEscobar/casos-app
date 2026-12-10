@@ -114,7 +114,7 @@
 
         <!-- Colapsado: solo icono, navega al primer hijo sin expandir -->
         <a *ngIf="collapsed" class="icon-only-item"
-           [routerLink]="item.children[0].path"
+           [routerLink]="item.children.length ? item.children[0].path : null"
            [matTooltip]="item.title" matTooltipPosition="right">
           <mat-icon>{{ item.icon }}</mat-icon>
         </a>

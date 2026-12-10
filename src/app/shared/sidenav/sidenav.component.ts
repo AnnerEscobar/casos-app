@@ -261,6 +261,10 @@ export class SidenavComponent implements OnDestroy {
       ]
     },
     {
+      title: 'Turistas', icon: 'flight',
+      children: []
+    },
+    {
       title: 'Estadísticas', icon: 'bar_chart',
       children: [{ title: 'Estadísticas', path: 'estadisticas' }]
     },
