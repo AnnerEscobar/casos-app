@@ -58,8 +58,6 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
   @ViewChild('stackedChart')  stackedChart!:  ChartComponent;
   @ViewChild('radialChart')   radialChart!:   ChartComponent;
   @ViewChild('monthlyTotalChart') monthlyTotalChart!: ChartComponent;
-  @ViewChild('donutChart')    donutChart!:    ChartComponent;
-  @ViewChild('forecastChart') forecastChart!: ChartComponent;
 
   currentYear = new Date().getFullYear();
   selectedYear: YearOption = 'all';
@@ -80,11 +78,9 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
 
   // ── Chart options (typed as any for flexibility) ──────────────────────────
   barChartOptions:      any;
-  donutChartOptions:    any;
   stackedChartOptions:  any;
   monthlyTotalChartOptions: any;
   radialChartOptions:   any;
-  forecastChartOptions: any;
 
   constructor(
     private alertaService:   AlertaService,
@@ -124,20 +120,6 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
       yaxis: { min: 0, tickAmount: 5 },
       legend: { show: false },
       title: { text: 'Total por tipo de caso', style: { fontSize: '13px', fontWeight: '600' } },
-    };
-
-    // 2. Donut distribución alertas
-    this.donutChartOptions = {
-      series: [0, 0, 0],
-      chart: { type: 'donut', height: 300, redrawOnParentResize: true },
-      labels: ['Activas', 'Concluidas', 'Remitidas'],
-      colors: [C.informado, C.concluido, C.remitido],
-      stroke: { colors: ['#fff'] },
-      dataLabels: { enabled: true, formatter: (v: number) => `${v.toFixed(0)}%` },
-      plotOptions: { pie: { donut: { size: '62%', labels: { show: true, total: { show: true, label: 'Total', fontSize: '14px', fontWeight: '700' } } } } },
-      legend: { position: 'bottom' },
-      responsive: [],
-      title: { text: 'Distribución de Alertas', style: { fontSize: '13px', fontWeight: '600' } },
     };
 
     // 3. Stacked bar — estado por tipo
@@ -206,47 +188,6 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
       title: { text: 'Tasa de resolución', style: { fontSize: '13px', fontWeight: '600' } },
     };
 
-    // 6. Forecast — proyección próximos 2 meses
-    this.forecastChartOptions = {
-      series: [
-        { name: 'Alerta',    data: new Array(14).fill(0) },
-        { name: 'Maltrato',  data: new Array(14).fill(0) },
-        { name: 'Conflicto', data: new Array(14).fill(0) },
-        { name: 'Turistas', data: new Array(14).fill(0) },
-      ],
-      chart: {
-        type: 'line',
-        height: 320,
-        toolbar: { show: false },
-        redrawOnParentResize: true,
-        animations: { enabled: true, easing: 'easeinout', speed: 600 },
-      },
-      forecastDataPoints: { count: 2, fillOpacity: 0.5, strokeWidth: 2, dashArray: 6 },
-      colors: [C.alerta, C.maltrato, C.conflicto, C.turistas],
-      stroke: { curve: 'smooth', width: [2, 2, 2, 2], dashArray: [0, 0, 0, 0] },
-      markers: { size: 4, strokeWidth: 0, hover: { size: 6 } },
-      fill: { type: 'solid', opacity: 1 },
-      xaxis: { categories: [], tooltip: { enabled: false } },
-      yaxis: { min: 0, tickAmount: 5, labels: { formatter: (v: number) => Math.round(v).toString() } },
-      legend: { position: 'top', horizontalAlign: 'right', fontSize: '12px' },
-      grid: { borderColor: C.grid, strokeDashArray: 2 },
-      title: { text: 'Proyección de casos — próximos 2 meses', style: { fontSize: '13px', fontWeight: '600' } },
-      tooltip: { shared: true, y: { formatter: (v: number, opts: any) => {
-        const idx = opts?.dataPointIndex;
-        const total = (opts?.w?.globals?.series as number[][])?.reduce((sum, s) => sum + (s[idx] ?? 0), 0);
-        return `${Math.round(v)} casos (total ${Math.round(total)})`;
-      }}},
-      annotations: {
-        xaxis: [{
-          x: '',   // se llena dinámicamente
-          borderColor: '#999',
-          borderWidth: 1,
-          strokeDashArray: 4,
-          label: { text: 'Hoy', style: { color: '#fff', background: '#999', fontSize: '11px' } }
-        }]
-      }
-    };
-
   }
 
   // ── Carga de datos ────────────────────────────────────────────────────────
@@ -308,14 +249,6 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
     };
     this.barChart?.updateOptions(this.barChartOptions);
 
-    // 2. Donut alertas
-    this.donutChartOptions = {
-      ...this.donutChartOptions,
-      series: [aInf, aCon, aRem],
-      title: { text: `Distribución de Alertas — ${periodo}`, style: { fontSize: '13px', fontWeight: '600' } },
-    };
-    this.donutChart?.updateOptions(this.donutChartOptions);
-
     // 3. Stacked estado
     this.stackedChartOptions = {
       ...this.stackedChartOptions,
@@ -335,8 +268,6 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
 
     this.actualizarRankingsTuristas(turistas);
 
-    // 4b. Proyección
-    this.actualizarProyeccion(alertas, maltratos, conflictos, turistas, periodo);
 
     // 5. Radial — tasa de resolución
     const pctA = alertas.length   ? Math.round((aCon + aRem) / alertas.length   * 100) : 0;
@@ -377,75 +308,6 @@ export default class EstadisticsComponent implements OnInit, OnDestroy {
       title: { text: `Cantidad de casos por mes y tipo - ${periodo}`, style: { fontSize: '13px', fontWeight: '600' } },
     };
     this.monthlyTotalChart?.updateOptions(this.monthlyTotalChartOptions);
-  }
-
-  private actualizarProyeccion(alertas: any[], maltratos: any[], conflictos: any[], turistas: ExpedienteTurista[], periodo: string) {
-    const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-    const hoy = new Date();
-    const mesActual = hoy.getMonth(); // 0-11
-
-    // Contar por mes (índice 0-11) según createdAt
-    const porMes = (arr: any[]) => {
-      const counts = new Array(12).fill(0);
-      arr.forEach(v => {
-        const fecha = fechaDashboard(v);
-        if (fecha) counts[fecha.month]++;
-      });
-      return counts;
-    };
-
-    const cA = porMes(alertas);
-    const cM = porMes(maltratos);
-    const cC = porMes(conflictos);
-    const cT = porMes(turistas);
-
-    // Moving average de 3 meses → proyectar los 2 meses siguientes
-    const ma3 = (counts: number[], fromIdx: number): [number, number] => {
-      const last3 = [
-        counts[(fromIdx - 2 + 12) % 12],
-        counts[(fromIdx - 1 + 12) % 12],
-        counts[fromIdx],
-      ];
-      const p1 = Math.round((last3[0] + last3[1] + last3[2]) / 3);
-      const p2 = Math.round((last3[1] + last3[2] + p1) / 3);
-      return [p1, p2];
-    };
-
-    const [pA1, pA2] = ma3(cA, mesActual);
-    const [pM1, pM2] = ma3(cM, mesActual);
-    const [pC1, pC2] = ma3(cC, mesActual);
-    const [pT1, pT2] = ma3(cT, mesActual);
-
-    // Categorías: 12 meses históricos + 2 proyectados
-    const cats = MESES.map((m, i) => i === mesActual ? `${m} ◄` : m);
-    const mes1 = MESES[(mesActual + 1) % 12];
-    const mes2 = MESES[(mesActual + 2) % 12];
-    cats.push(`${mes1} (est.)`, `${mes2} (est.)`);
-
-    // Anotación vertical en el mes actual
-    const labelHoy = cats[mesActual];
-
-    this.forecastChartOptions = {
-      ...this.forecastChartOptions,
-      series: [
-        { name: 'Alerta',    data: [...cA, pA1, pA2] },
-        { name: 'Maltrato',  data: [...cM, pM1, pM2] },
-        { name: 'Conflicto', data: [...cC, pC1, pC2] },
-        { name: 'Turistas', data: [...cT, pT1, pT2] },
-      ],
-      xaxis: { categories: cats, tooltip: { enabled: false } },
-      annotations: {
-        xaxis: [{
-          x: labelHoy,
-          borderColor: '#9E9E9E',
-          borderWidth: 1,
-          strokeDashArray: 4,
-          label: { text: 'Mes actual', style: { color: '#fff', background: '#9E9E9E', fontSize: '11px' } }
-        }]
-      },
-      title: { text: `Proyección — ${periodo} + 2 meses`, style: { fontSize: '13px', fontWeight: '600' } },
-    };
-    this.forecastChart?.updateOptions(this.forecastChartOptions);
   }
 
   private actualizarRankingsTuristas(turistas: ExpedienteTurista[]): void {

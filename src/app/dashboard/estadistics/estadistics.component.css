@@ -218,18 +218,6 @@
   width: 100%;
 }
 
-/* Mitad de ancho (donut) centrado */
-.chart-half {
-  width: 100%;
-}
-
-@media (min-width: 768px) {
-  .chart-half {
-    width: 50%;
-    align-self: flex-start;
-  }
-}
-
 /* ── ApexCharts overrides ─────────────────────────────────────────────── */
 :host ::ng-deep .chart-card .apexcharts-legend {
   justify-content: center !important;
@@ -244,31 +232,6 @@
 
 :host ::ng-deep .apexcharts-title-text {
   font-family: inherit !important;
-}
-
-/* ── Forecast card ───────────────────────────────────────────────────────── */
-.forecast-card {
-  border-color: #c5cae9;
-  background: linear-gradient(135deg, #fafbff 0%, #fff 100%);
-}
-
-.forecast-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0 0 12px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: #e8eaf6;
-  color: #3949ab;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.forecast-badge mat-icon {
-  font-size: 15px;
-  width: 15px;
-  height: 15px;
 }
 
 :host-context(.dark-theme) .dashboard-title {
@@ -320,16 +283,6 @@
 
 :host-context(.dark-theme) .kpi-label {
   color: #cbd5e1;
-}
-
-:host-context(.dark-theme) .forecast-card {
-  background: #1e293b;
-  border-color: #334155;
-}
-
-:host-context(.dark-theme) .forecast-badge {
-  background: #172554;
-  color: #bfdbfe;
 }
 
 :host-context(.dark-theme) ::ng-deep .apexcharts-title-text,

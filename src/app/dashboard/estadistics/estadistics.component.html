@@ -145,43 +145,4 @@
     }
   </section>
 
-  <!-- Proyección próximos 2 meses -->
-  <div class="chart-card chart-full forecast-card">
-    <div class="forecast-badge">
-      <mat-icon>auto_graph</mat-icon>
-      <span>Proyección basada en promedio móvil de 3 meses</span>
-    </div>
-    <apx-chart #forecastChart
-      [series]="forecastChartOptions.series"
-      [chart]="forecastChartOptions.chart"
-      [xaxis]="forecastChartOptions.xaxis"
-      [yaxis]="forecastChartOptions.yaxis"
-      [title]="forecastChartOptions.title"
-      [colors]="forecastChartOptions.colors"
-      [stroke]="forecastChartOptions.stroke"
-      [markers]="forecastChartOptions.markers"
-      [fill]="forecastChartOptions.fill"
-      [legend]="forecastChartOptions.legend"
-      [grid]="forecastChartOptions.grid"
-      [tooltip]="forecastChartOptions.tooltip"
-      [annotations]="forecastChartOptions.annotations"
-      [forecastDataPoints]="forecastChartOptions.forecastDataPoints">
-    </apx-chart>
-  </div>
-
-  <!-- Donut alertas -->
-  <div class="chart-card chart-half">
-    <apx-chart #donutChart
-      [series]="donutChartOptions.series"
-      [chart]="donutChartOptions.chart"
-      [labels]="donutChartOptions.labels"
-      [colors]="donutChartOptions.colors"
-      [stroke]="donutChartOptions.stroke"
-      [dataLabels]="donutChartOptions.dataLabels"
-      [plotOptions]="donutChartOptions.plotOptions"
-      [legend]="donutChartOptions.legend"
-      [title]="donutChartOptions.title">
-    </apx-chart>
-  </div>
-
 </div>

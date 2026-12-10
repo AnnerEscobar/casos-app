@@ -56,7 +56,9 @@ describe('Dashboard con Turistas', () => {
     expect(text).toContain('Turistas: casos por departamento');
     expect(text).not.toContain('Personas involucradas');
     expect(text).not.toContain('Tendencia mensual');
-    expect(fixture.nativeElement.querySelectorAll('apx-chart').length).toBe(9);
+    expect(text).not.toContain('Proyección');
+    expect(text).not.toContain('Distribución de Alertas');
+    expect(fixture.nativeElement.querySelectorAll('apx-chart').length).toBe(7);
     expect(fixture.nativeElement.querySelector('.apexcharts-svg')).not.toBeNull();
     fixture.destroy();
   });
