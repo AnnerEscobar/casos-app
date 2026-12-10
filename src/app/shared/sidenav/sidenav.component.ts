@@ -169,6 +169,13 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../../auth/auth-service/auth.service';
 import { Subscription } from 'rxjs';
 
+interface MenuItem {
+  title: string;
+  icon: string;
+  path?: string;
+  children: { title: string; path: string; badge?: number }[];
+}
+
 @Component({
   selector: 'app-sidenav',
   imports: [
@@ -189,6 +196,14 @@ export class SidenavComponent implements OnDestroy {
   @Input() collapsed = true;
   @Output() collapsedChange = new EventEmitter<boolean>();
   private pendientesSubscription?: Subscription;
+  expandedMenu: string | null = null;
+
+  abrirGrupo(item: MenuItem) {
+    if (!item.path && item.children.length) {
+      this.expandedMenu = item.title;
+      this.toggleCollapsed();
+    }
+  }
 
   constructor(
     private caratulaService: CaratulaService,
@@ -238,31 +253,22 @@ export class SidenavComponent implements OnDestroy {
     });
   }
 
-  public menuItems = [
+  public menuItems: MenuItem[] = [
     {
-      title: 'Alerta Alba-Keneth', icon: 'warning',
+      title: 'Niñez y Adolescencia', icon: 'family_restroom',
       children: [
-        { title: 'Agregar Alerta', path: 'add-case-alerta' },
-        { title: 'Agregar Seguimiento', path: 'seguimiento-alerta' }
-      ]
-    },
-    {
-      title: 'Maltrato', icon: 'report',
-      children: [
-        { title: 'Agregar Maltrato', path: 'add-case-maltrato' },
-        { title: 'Agregar Seguimiento', path: 'seguimiento-maltrato' }
-      ]
-    },
-    {
-      title: 'Conflicto', icon: 'gavel',
-      children: [
-        { title: 'Agregar Conflicto', path: 'add-case-conflicto' },
-        { title: 'Agregar Seguimiento', path: 'seguimiento-conflicto' }
+        { title: 'Alerta Alba-Keneth', path: 'add-case-alerta' },
+        { title: 'Maltrato', path: 'add-case-maltrato' },
+        { title: 'Conflicto', path: 'add-case-conflicto' }
       ]
     },
     {
       title: 'Turistas', icon: 'flight',
       children: []
+    },
+    {
+      title: 'Agregar seguimiento', icon: 'playlist_add',
+      path: 'seguimientos', children: []
     },
     {
       title: 'Estadísticas', icon: 'bar_chart',

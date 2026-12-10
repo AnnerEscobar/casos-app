@@ -1,0 +1,57 @@
+<div class="page-container">
+  <header class="page-header">
+    <div class="header-icon"><mat-icon>playlist_add</mat-icon></div>
+    <div>
+      <h2>Agregar seguimiento</h2>
+      <p>Busca y selecciona un expediente. Su tipo de caso se identifica automáticamente.</p>
+    </div>
+  </header>
+
+  <section class="section-card" aria-label="Buscar expediente">
+    <form (ngSubmit)="buscar()" class="search-row">
+      <mat-form-field appearance="outline">
+        <mat-label>Buscar por</mat-label>
+        <mat-select name="criterio" [(ngModel)]="criterio" [disabled]="buscando"
+                    (ngModelChange)="limpiarResultados()">
+          <mat-option value="numeroDeic">Número DEIC</mat-option>
+          <mat-option value="numeroMp">Número MP</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>{{ criterio === 'numeroDeic' ? 'Número DEIC' : 'Número MP' }}</mat-label>
+        <input matInput name="termino" [(ngModel)]="termino" [disabled]="buscando"
+               (ngModelChange)="limpiarResultados()" required autocomplete="off" />
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="!termino.trim() || buscando">
+        <mat-icon *ngIf="!buscando">search</mat-icon>
+        <mat-spinner *ngIf="buscando" diameter="18"></mat-spinner>
+        {{ buscando ? 'Buscando…' : 'Buscar caso' }}
+      </button>
+    </form>
+  </section>
+
+  <div aria-live="polite" [attr.aria-busy]="buscando">
+    <p *ngIf="error" class="message error" role="alert">{{ error }}</p>
+    <p *ngIf="busquedaRealizada && !error && !resultados.length" class="message">
+      No se encontraron expedientes con ese número. Verifica el dato e intenta nuevamente.
+    </p>
+    <section *ngIf="resultados.length" aria-label="Expedientes encontrados">
+      <h3>Selecciona el expediente</h3>
+      <article *ngFor="let caso of resultados" class="section-card result-card">
+        <div class="case-details">
+          <span class="case-type">{{ caso.tipo }}</span>
+          <h4>{{ caso.numeroDeic || 'Sin número DEIC' }}</h4>
+          <p>MP: {{ caso.numeroMp || 'No registrado' }}</p>
+          <p>Estado: {{ caso.estadoInvestigacion || 'No registrado' }}</p>
+        </div>
+        <div>
+          <button mat-flat-button type="button" (click)="abrirSeguimiento(caso)"
+                  [disabled]="!rutaSeguimiento(caso) || !caso.numeroDeic">
+            <mat-icon>playlist_add</mat-icon> Agregar seguimiento
+          </button>
+          <p *ngIf="!rutaSeguimiento(caso)" class="pending">Seguimiento aún no disponible para este tipo de caso.</p>
+        </div>
+      </article>
+    </section>
+  </div>
+</div>

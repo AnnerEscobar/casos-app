@@ -36,6 +36,11 @@ export const routes: Routes = [
         loadComponent: () => import('./casos/pages/add-case-conflicto/add-case-conflicto.component')
       },
       {
+        path: 'seguimientos',
+        title: 'Agregar seguimiento',
+        loadComponent: () => import('./seguimientos/seguimiento-comun/seguimiento-comun.component')
+      },
+      {
         path: 'seguimiento-alerta',
         title: 'Seguimiento Alerta',
         loadComponent: () => import('./seguimientos/seguimiento-alerta/seguimiento-alerta.component')
