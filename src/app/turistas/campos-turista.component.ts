@@ -26,9 +26,11 @@ import { CampoTurista } from './turistas.models';
             </mat-autocomplete>
           } @else if (campo.type === 'textarea') {
             <textarea matInput rows="3" [formControlName]="campo.key" [required]="!!campo.required" [attr.maxlength]="campo.maxLength || 4000"></textarea>
+          } @else if (campo.type === 'number') {
+            <input matInput type="number" [formControlName]="campo.key" [required]="!!campo.required"
+                   [attr.min]="campo.min ?? null" [attr.max]="campo.max ?? null" step="any" />
           } @else {
             <input matInput [type]="campo.type || 'text'" [formControlName]="campo.key" [required]="!!campo.required"
-                   [attr.min]="campo.min ?? null" [attr.max]="campo.max ?? null" [attr.step]="campo.type === 'number' ? 'any' : null"
                    [attr.maxlength]="campo.maxLength || 250" />
           }
           @if (campo.options || campo.dependentOptions) {

@@ -30,6 +30,20 @@ describe('Catálogos de Turistas', () => {
     await municipio.selectOption({ text: 'Mixco' });
     expect(fixture.componentInstance.form.get('municipio')!.value).toBe('Mixco');
   });
+  it('envía coordenadas como números al escribir y deja vacíos como null', async () => {
+    await TestBed.configureTestingModule({ imports: [CamposTuristaComponent], providers: [provideNoopAnimations()] }).compileComponents();
+    const fixture = TestBed.createComponent(CamposTuristaComponent);
+    fixture.componentInstance.form = grupoCampos(new FormBuilder(), camposHecho);
+    fixture.componentInstance.campos = camposHecho;
+    fixture.detectChanges();
+    const inputs = fixture.nativeElement.querySelectorAll('input[type="number"]');
+    inputs[0].value = '14.733010'; inputs[0].dispatchEvent(new Event('input'));
+    inputs[1].value = '-91.224522'; inputs[1].dispatchEvent(new Event('input'));
+    expect(fixture.componentInstance.form.get('latitud')!.value).toBe(14.733010);
+    expect(fixture.componentInstance.form.get('longitud')!.value).toBe(-91.224522);
+    inputs[0].value = ''; inputs[0].dispatchEvent(new Event('input'));
+    expect(fixture.componentInstance.form.get('latitud')!.value).toBeNull();
+  });
   it('incluye 22 departamentos y 340 municipios sin lagos ni Belice', () => {
     expect(DEPARTAMENTOS.length).toBe(22);
     expect(Object.values(MUNICIPIOS).flat().length).toBe(340);
